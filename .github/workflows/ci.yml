@@ -44,3 +44,49 @@ jobs:
           name: app-de-test
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 7
+
+  cles:
+    name: clés de signature
+    # Les PR venues d'une copie du dépôt n'ont pas accès aux secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Reconnaître la clé de l'app de test
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          # Empreinte publique, lisible dans chaque APK de test déjà livré.
+          EXPECTED: 7c2a7f70f72f42a329f11abf7c4b020560c386c2579c99bf526ea30f972b04d2
+        run: |
+          cd "$RUNNER_TEMP"
+          trap 'rm -f debug.keystore' EXIT
+          test -n "$DEBUG_KEYSTORE_BASE64" \
+            || { echo "::error::Secret DEBUG_KEYSTORE_BASE64 absent. Voir docs/SIGNATURE.md."; exit 1; }
+          echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > debug.keystore \
+            || { echo "::error::DEBUG_KEYSTORE_BASE64 est mal copié."; exit 1; }
+          actual=$(keytool -exportcert -keystore debug.keystore -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          test "$actual" = "$EXPECTED" \
+            || { echo "::error::Ce n'est pas la clé des apps de test déjà livrées : la mise à jour échouerait."; exit 1; }
+          echo "La clé de l'app de test est la bonne."
+      - name: Signer un fichier d'essai avec la clé de publication
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          cd "$RUNNER_TEMP"
+          trap 'rm -f release.keystore' EXIT
+          for name in RELEASE_KEYSTORE_BASE64 RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+            test -n "${!name}" || { echo "::error::Secret $name absent. Voir docs/SIGNATURE.md."; exit 1; }
+          done
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > release.keystore \
+            || { echo "::error::RELEASE_KEYSTORE_BASE64 est mal copié."; exit 1; }
+          echo essai > essai.txt
+          jar cf essai.jar essai.txt
+          # La sortie est masquée : elle contient l'identité inscrite dans la clé.
+          jarsigner -keystore release.keystore -storepass:env RELEASE_STORE_PASSWORD \
+            -keypass:env RELEASE_KEY_PASSWORD essai.jar "$RELEASE_KEY_ALIAS" > sortie.txt 2>&1 \
+            || { echo "::error::La clé ne s'ouvre pas : mot de passe ou alias incorrect."; exit 1; }
+          jarsigner -verify essai.jar | grep -q "jar verified"
+          echo "La clé de publication signe correctement."
