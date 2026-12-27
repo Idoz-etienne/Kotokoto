@@ -4,6 +4,7 @@
 
     <!-- La sauvegarde d'Android arrive avec l'US-12 : elle reste coupée d'ici là. -->
     <application
+        android:name=".KotokotoApp"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"

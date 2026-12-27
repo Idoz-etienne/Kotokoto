@@ -2,6 +2,78 @@
 <resources>
     <string name="app_name">Kotokoto</string>
     <string name="app_subtitle">Les recettes de famille</string>
+
+    <!-- Carnet -->
     <string name="empty_title">Votre carnet vous attend</string>
     <string name="empty_text">Commencez par une recette que vous connaissez par cœur. Un titre suffit, le reste peut venir plus tard.</string>
+    <string name="write_recipe">Écrire une recette</string>
+    <string name="recipe_from">Recette de %1$s</string>
+
+    <!-- Commun -->
+    <string name="back">Retour</string>
+    <string name="undo">Annuler</string>
+    <string name="save">Enregistrer</string>
+
+    <!-- Lecture et formulaire -->
+    <string name="edit">Modifier</string>
+    <string name="servings">Personnes</string>
+    <string name="prep">Préparation</string>
+    <string name="cook">Cuisson</string>
+    <string name="ingredients">Ingrédients</string>
+    <string name="steps">Étapes</string>
+    <string name="note">Note</string>
+    <string name="new_recipe">Nouvelle recette</string>
+    <string name="edit_recipe">Modifier la recette</string>
+    <string name="title">Titre</string>
+    <string name="title_hint">Ex. : Tarte aux pommes</string>
+    <string name="title_missing">Donnez un titre pour enregistrer la recette.</string>
+    <string name="title_missing_edit">Donnez un titre. En attendant, l’ancien est gardé.</string>
+    <string name="from">Recette de</string>
+    <string name="from_hint">Ex. : Mamie Jeanne</string>
+    <string name="category">Catégorie</string>
+    <string name="quantity">Quantité</string>
+    <string name="unit">Unité</string>
+    <string name="ingredient">Ingrédient</string>
+    <string name="add_ingredient">Ajouter un ingrédient</string>
+    <string name="add_step">Ajouter une étape</string>
+    <string name="step_number">Étape %1$d</string>
+    <string name="note_hint">Une astuce, un souvenir…</string>
+    <string name="move_item">Déplacer %1$s</string>
+    <string name="move_up">Monter</string>
+    <string name="move_down">Descendre</string>
+    <string name="remove_item">Retirer %1$s</string>
+    <string name="minutes_suffix">\u0020min</string>
+
+    <!-- Catégories -->
+    <string name="category_starter">Entrée</string>
+    <string name="category_main">Plat</string>
+    <string name="category_side">Accompagnement</string>
+    <string name="category_dessert">Dessert</string>
+    <string name="category_snack">Goûter</string>
+    <string name="category_drink">Boisson</string>
+    <string name="category_base">Base et sauce</string>
+
+    <!-- Quitter, corriger, supprimer -->
+    <string name="quit_title">Garder cette recette ?</string>
+    <string name="quit_text">« %1$s » n’est pas encore dans votre carnet.</string>
+    <string name="quit_text_untitled">Elle n’est pas encore dans votre carnet.</string>
+    <string name="quit_continue">Continuer la saisie</string>
+    <string name="quit_discard">Quitter sans enregistrer</string>
+    <string name="change_saved">Modification enregistrée</string>
+    <string name="delete_recipe">Supprimer la recette</string>
+    <string name="delete_title">Supprimer « %1$s » ?</string>
+    <string name="delete_text">%1$s de ce téléphone. Vous ne pourrez pas récupérer la recette.</string>
+    <string name="delete_what_recipe">La recette sera effacée</string>
+    <string name="delete_what_one">La recette et %1$s seront effacés</string>
+    <string name="delete_what_two">La recette, %1$s et %2$s seront effacés</string>
+    <plurals name="delete_ingredients">
+        <item quantity="one">son ingrédient</item>
+        <item quantity="other">ses %1$d ingrédients</item>
+    </plurals>
+    <plurals name="delete_steps">
+        <item quantity="one">son étape</item>
+        <item quantity="other">ses %1$d étapes</item>
+    </plurals>
+    <string name="delete_keep">Garder la recette</string>
+    <string name="delete_confirm">Supprimer</string>
 </resources>
