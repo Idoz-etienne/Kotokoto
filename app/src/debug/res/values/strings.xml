@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trial_title">Essai de dictée</string>
+    <string name="trial_intro">Dictez 10 recettes que vous connaissez bien. Il en reste %1$d.</string>
+    <string name="trial_intro_done">Les 10 dictées sont faites, merci. Le bilan est en bas de la page.</string>
+    <string name="trial_privacy">Votre voix reste sur ce téléphone. Le texte dicté part chez Anthropic, qui le met en forme.</string>
+
+    <string name="trial_key">Clé Claude</string>
+    <string name="trial_key_missing">À saisir pour comparer les réponses</string>
+    <string name="trial_key_saved">Enregistrée, se termine par %1$s</string>
+    <string name="trial_key_change">Changer</string>
+    <string name="trial_key_add">Saisir</string>
+    <string name="trial_key_invalid">Une clé Claude commence par « sk-ant- ». Copiez-la en entier.</string>
+    <string name="trial_key_delete">Effacer la clé</string>
+
+    <string name="trial_dictations">Vos dictées</string>
+    <string name="kind_plain">Sans interruption</string>
+    <string name="kind_noisy">Cuisine bruyante</string>
+    <string name="kind_short_pause">Pause courte</string>
+    <string name="kind_long_pause">Pause longue</string>
+    <string name="kind_app_closed">App fermée</string>
+    <string name="kind_call">Appel entrant</string>
+    <string name="kind_count">%1$d sur %2$d</string>
+    <string name="kind_done">Faite</string>
+    <string name="kind_todo">À faire</string>
+    <string name="kind_paused">En pause</string>
+    <string name="kind_to_review">Avis à donner</string>
+    <string name="trial_start">Commencer une dictée</string>
+    <string name="trial_continue">Continuer la dictée</string>
+    <string name="trial_summary">Bilan</string>
+    <string name="trial_summary_line">Ingrédients justes : %1$s sur 10\nQuantités inventées : %2$d\nPassages perdus : %3$d\nCorrection : %4$s min en moyenne\nAvis donnés : %5$d</string>
+
+    <string name="tip_plain">Racontez la recette comme à un proche, avec les quantités.</string>
+    <string name="tip_noisy">Laissez la hotte ou la radio allumée, puis racontez la recette.</string>
+    <string name="tip_short_pause">Pendant la recette, mettez en pause quelques secondes, puis reprenez.</string>
+    <string name="tip_long_pause">Pendant la recette, mettez en pause plus de 5 minutes, puis reprenez.</string>
+    <string name="tip_app_closed">Mettez en pause, fermez l’app, puis rouvrez-la et reprenez votre dictée.</string>
+    <string name="tip_call">Faites-vous appeler pendant la recette, puis reprenez.</string>
+
+    <string name="rec_ready">Quand vous voulez</string>
+    <string name="rec_listening">Je vous écoute</string>
+    <string name="rec_paused">En pause</string>
+    <string name="rec_limit">10 minutes atteintes</string>
+    <string name="rec_max">sur 10 minutes au maximum</string>
+    <string name="rec_paused_text">Prenez votre temps. Ce que vous avez dicté est gardé sur ce téléphone.</string>
+    <string name="rec_limit_text">Tout est gardé. Terminez pour voir la recette.</string>
+    <string name="rec_start">Commencer</string>
+    <string name="rec_pause">Mettre en pause</string>
+    <string name="rec_resume">Reprendre</string>
+    <string name="rec_finish">Terminer</string>
+    <string name="rec_permission">Pour vous écouter, Kotokoto a besoin du micro. Autorisez-le, puis touchez « Commencer ».</string>
+    <string name="rec_unavailable">Le micro est occupé par une autre app. Réessayez dans un instant.</string>
+    <string name="rec_open_settings">Ouvrir les réglages</string>
+
+    <string name="result_text">Texte dicté</string>
+    <string name="result_to_complete">À compléter</string>
+    <string name="result_transcribing">Je transcris votre dictée sur ce téléphone. Cela peut prendre un moment.</string>
+    <string name="result_downloading">Le téléphone télécharge d’abord de quoi reconnaître le français.</string>
+    <string name="result_formatting">%1$s met la recette en forme.</string>
+    <string name="result_retry">Réessayer</string>
+    <string name="result_no_words">Aucun mot reconnu. Votre enregistrement est gardé : réessayez, ou recommencez plus près du micro.</string>
+    <string name="result_speech_failed">La transcription n’a pas abouti (%1$s). Votre enregistrement est gardé, vous pouvez réessayer.</string>
+    <string name="result_speech_unsupported">Ce téléphone ne propose pas encore la transcription en français. Votre enregistrement est gardé.</string>
+    <string name="fail_no_key">Saisissez votre clé Claude dans « Essai de dictée », puis réessayez. Votre dictée est gardée.</string>
+    <string name="fail_key">Claude n’accepte pas cette clé. Changez-la dans « Essai de dictée », puis réessayez.</string>
+    <string name="fail_credit">Le crédit de votre clé est épuisé. Rechargez-le sur la console Claude, puis réessayez.</string>
+    <string name="fail_busy">Claude est très demandé. Réessayez dans un instant.</string>
+    <string name="fail_network">Pas de réseau. Votre dictée est gardée, réessayez une fois en ligne.</string>
+    <string name="fail_declined">Claude n’a pas voulu traiter ce texte. Vous pouvez réessayer.</string>
+    <string name="fail_unreadable">La réponse est arrivée incomplète. Vous pouvez réessayer.</string>
+    <string name="fail_other">Claude n’a pas pu répondre. Vous pouvez réessayer.</string>
+
+    <string name="review_title">Votre avis sur %1$s</string>
+    <string name="review_right">Ingrédients justes, sur %1$d</string>
+    <string name="review_invented">Quantité inventée ?</string>
+    <string name="review_lost">Passage perdu ?</string>
+    <string name="review_time">Temps de correction estimé</string>
+    <string name="review_missing">Répondez aux quatre questions pour enregistrer votre avis.</string>
+    <string name="review_save">Enregistrer mon avis</string>
+    <string name="yes">Oui</string>
+    <string name="no">Non</string>
+</resources>

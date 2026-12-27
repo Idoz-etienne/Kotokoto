@@ -18,6 +18,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.kotokoto.KotokotoApp
+import app.kotokoto.trial.TrialEntry
+import app.kotokoto.trial.trialScreens
 
 private object Route {
     const val HOME = "home"
@@ -34,7 +36,12 @@ fun KotokotoNavigation(app: KotokotoApp) {
     NavHost(nav, startDestination = Route.HOME, Modifier.background(Kotokoto.colors.background)) {
         composable(Route.HOME) {
             val recipes by remember { app.recipes.observeAll() }.collectAsStateWithLifecycle(null)
-            HomeScreen(recipes, onOpen = { nav.open(Route.recipe(it)) }, onWrite = { nav.open(Route.NEW) })
+            HomeScreen(
+                recipes,
+                onOpen = { nav.open(Route.recipe(it)) },
+                onWrite = { nav.open(Route.NEW) },
+                extraAction = { TrialEntry { nav.open(it) } },
+            )
         }
         composable(Route.RECIPE) { entry ->
             val id = entry.arguments?.getString("id").orEmpty()
@@ -42,6 +49,7 @@ fun KotokotoNavigation(app: KotokotoApp) {
             recipe?.let { RecipeScreen(it, onBack = { nav.back() }, onEdit = { nav.open(Route.edit(id)) }) }
         }
         composable(Route.NEW) { Editor(app, nav, recipeId = null) }
+        trialScreens(app, nav, onOpen = { nav.open(it) }, onBack = { nav.back() })
         composable(Route.EDIT) { entry -> Editor(app, nav, entry.arguments?.getString("id").orEmpty()) }
     }
 }

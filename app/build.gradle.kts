@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
 }
@@ -18,8 +19,8 @@ android {
         applicationId = "app.kotokoto"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     signingConfigs {
@@ -88,6 +89,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
+
+    // Essai de dictée : dans l'app de test seulement.
+    debugImplementation(libs.mlkit.speech)
 
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.junit)

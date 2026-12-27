@@ -39,6 +39,7 @@ fun HomeScreen(
     recipes: List<Recipe>?,
     onOpen: (String) -> Unit,
     onWrite: () -> Unit,
+    extraAction: @Composable () -> Unit = {},
 ) {
     ScreenFrame {
         when {
@@ -59,7 +60,10 @@ fun HomeScreen(
                 items(recipes, key = { it.id }) { RecipeCard(it) { onOpen(it.id) } }
             }
         }
-        BottomBar { PrimaryButton(stringResource(R.string.write_recipe), onWrite) }
+        BottomBar {
+            PrimaryButton(stringResource(R.string.write_recipe), onWrite)
+            extraAction()
+        }
     }
 }
 

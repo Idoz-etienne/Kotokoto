@@ -1,5 +1,9 @@
 # Historique
 
+## 0.3.0
+
+- App de test seulement : essai de dictée. Enregistrement avec pause et reprise, transcription sur le téléphone, comparaison d'Opus 5.6 et de Haiku 5.5, avis et bilan.
+
 ## 0.2.0
 
 - Écrire une recette, avec le titre seul ou tous les champs. Les ingrédients et les étapes se réordonnent par leur poignée.
