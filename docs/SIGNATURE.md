@@ -19,8 +19,15 @@ keytool -genkeypair -keystore kotokoto.jks -alias kotokoto -keyalg RSA -keysize 
 base64 -w0 kotokoto.jks > kotokoto.txt
 ```
 
-Sur Mac, la deuxième ligne est `base64 -i kotokoto.jks -o kotokoto.txt`. Sous Windows, dans PowerShell :
-`[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\kotokoto.jks")) > kotokoto.txt`.
+Sur Mac, la deuxième ligne est `base64 -i kotokoto.jks -o kotokoto.txt`.
 
-Coller le contenu de `kotokoto.txt` dans le secret `RELEASE_KEYSTORE_BASE64`, puis remplir les trois autres.
+Sous Windows, dans PowerShell, la deuxième ligne devient :
+
+```
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "kotokoto.jks").Path)) > kotokoto.txt
+```
+
+Si `keytool` affiche un avertissement sur le format JKS et propose de passer à PKCS12, on peut l'ignorer : la clé fonctionne telle quelle.
+
+Coller le contenu de `kotokoto.txt` dans le secret `RELEASE_KEYSTORE_BASE64`, remplir les trois autres, puis supprimer `kotokoto.txt`.
 Garder `kotokoto.jks` et son mot de passe dans un gestionnaire de mots de passe : une clé perdue oblige à désinstaller l'app, donc à perdre les recettes non exportées.
