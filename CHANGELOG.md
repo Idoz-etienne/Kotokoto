@@ -1,5 +1,11 @@
 # Historique
 
+## 0.3.1
+
+- App de test seulement : essai de dictée. Enregistrement avec pause et reprise, puis comparaison de deux chemins avec Gemini 3.8 Flash : la voix envoyée directement, ou la transcription faite par le téléphone. Avis et bilan.
+
+La 0.3.0, une app de test avec Claude, n'a pas été publiée.
+
 ## 0.2.0
 
 - Écrire une recette, avec le titre seul ou tous les champs. Les ingrédients et les étapes se réordonnent par leur poignée.

@@ -29,7 +29,12 @@ jobs:
           echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/debug.keystore"
           echo "DEBUG_KEYSTORE_FILE=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
       - name: Tests, analyse et compilation
-        run: ./gradlew test lintDebug assembleDebug --continue
+        run: ./gradlew test lintDebug assembleDebug assembleRelease --continue
+      - name: L'app publiée ne demande ni micro ni réseau
+        run: |
+          manifest=$(find app/build/intermediates/merged_manifest/release -name AndroidManifest.xml | head -1)
+          test -n "$manifest"
+          ! grep -E 'RECORD_AUDIO|permission.INTERNET' "$manifest"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
