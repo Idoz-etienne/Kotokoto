@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kotokoto</string>
+    <string name="app_subtitle">Les recettes de famille</string>
+    <string name="empty_title">Votre carnet vous attend</string>
+    <string name="empty_text">Commencez par une recette que vous connaissez par cœur. Un titre suffit, le reste peut venir plus tard.</string>
+</resources>

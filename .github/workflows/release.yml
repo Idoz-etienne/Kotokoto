@@ -1,0 +1,75 @@
+name: Publication
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publication
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+      RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lire la version
+        id: version
+        run: |
+          name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          test -n "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          if gh release view "v$name" >/dev/null 2>&1; then
+            echo "La version $name est déjà publiée : rien à faire."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Vérifier que les clés sont là
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          # Sans clé fixe, la version suivante ne s'installerait pas par-dessus.
+          if [ -z "$DEBUG_KEYSTORE_BASE64" ] || [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::error::Clé de signature absente des secrets GitHub. Voir docs/SIGNATURE.md, puis relancer cette publication."
+            exit 1
+          fi
+          echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/debug.keystore"
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+      - uses: actions/setup-java@v6
+        if: steps.version.outputs.exists == 'false'
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.version.outputs.exists == 'false'
+      - name: Tests et compilation signée
+        if: steps.version.outputs.exists == 'false'
+        env:
+          DEBUG_KEYSTORE_FILE: ${{ runner.temp }}/debug.keystore
+          RELEASE_KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew test assembleDebug assembleRelease
+      - name: Publier
+        if: steps.version.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.name }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "kotokoto-$VERSION.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "kotokoto-$VERSION-test.apk"
+          awk -v v="$VERSION" 'index($0, "## " v) == 1 {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          gh release create "v$VERSION" "kotokoto-$VERSION.apk" "kotokoto-$VERSION-test.apk" \
+            --target "$GITHUB_SHA" --title "Kotokoto $VERSION" --notes-file notes.md
+      - name: Effacer les clés
+        if: always()
+        run: rm -f "$RUNNER_TEMP/debug.keystore" "$RUNNER_TEMP/release.keystore"
