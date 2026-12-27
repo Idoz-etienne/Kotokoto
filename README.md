@@ -34,9 +34,9 @@ Les tests d'écran déposent des images dans `app/build/captures`.
 
 Il n'existe que dans l'app de test (`app/src/debug`). L'app publiée ne demande ni le micro ni le réseau, et la CI le vérifie.
 
-- La voix est enregistrée puis transcrite sur le téléphone. Seul le texte dicté part chez Anthropic, pour comparer Opus 5.6 et Haiku 5.5.
-- La clé Claude se saisit dans l'app. Elle est chiffrée par le téléphone et n'apparaît ni dans le code, ni dans les journaux, ni dans une sauvegarde.
-- Les échanges avec Claude (`core/dictation`) serviront à la vraie dictée. Le reste sera supprimé après l'essai.
+- Chaque dictée part deux fois chez Google, vers le même modèle (Gemini 3.8 Flash) : la voix enregistrée, puis la transcription faite par le téléphone. Si la voix suffit, la transcription disparaîtra.
+- Chaque personne saisit sa propre clé Gemini dans l'app. Elle est chiffrée par le téléphone et n'apparaît ni dans le code, ni dans les journaux, ni dans une sauvegarde.
+- Les échanges avec Gemini (`core/dictation`) serviront à la vraie dictée. Le reste sera supprimé après l'essai.
 
 ## Livraison
 

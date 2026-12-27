@@ -1,8 +1,10 @@
 # Historique
 
-## 0.3.0
+## 0.3.1
 
-- App de test seulement : essai de dictée. Enregistrement avec pause et reprise, transcription sur le téléphone, comparaison d'Opus 5.6 et de Haiku 5.5, avis et bilan.
+- App de test seulement : essai de dictée. Enregistrement avec pause et reprise, puis comparaison de deux chemins avec Gemini 3.8 Flash : la voix envoyée directement, ou la transcription faite par le téléphone. Avis et bilan.
+
+La 0.3.0, une app de test avec Claude, n'a pas été publiée.
 
 ## 0.2.0
 

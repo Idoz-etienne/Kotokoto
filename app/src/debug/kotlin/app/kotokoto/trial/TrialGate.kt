@@ -40,7 +40,7 @@ fun NavGraphBuilder.trialScreens(app: KotokotoApp, nav: NavHostController, onOpe
     composable(RESULT) { entry -> ResultScreen(Trials.of(app), entry.arguments?.getString("id").orEmpty(), onBack) }
 }
 
-/** Un seul essai par app ouverte. Les tests y mettent un faux micro et un faux Claude. */
+/** Un seul essai par app ouverte. Les tests y mettent un faux micro et un faux Gemini. */
 object Trials {
     private var current: Pair<Application, Trial>? = null
 
@@ -49,7 +49,8 @@ object Trials {
             TrialStore(File(app.filesDir, "trial"), Clock.systemUTC()),
             MicRecorder(app),
             MlKitTranscriber(),
-            HttpClaudeClient(),
+            VoicePacker(app.cacheDir)::pack,
+            HttpGeminiClient(),
             AndroidKeyVault(app),
             app.scope,
         ).also { set(app, it) }

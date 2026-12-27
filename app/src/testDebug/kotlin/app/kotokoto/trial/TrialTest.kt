@@ -10,13 +10,15 @@ import app.kotokoto.KotokotoApp
 import app.kotokoto.MainActivity
 import app.kotokoto.NotebookRobot
 import app.kotokoto.capture
-import app.kotokoto.core.dictation.ClaudeAnswer
-import app.kotokoto.core.dictation.ClaudeModel
+import app.kotokoto.core.dictation.DictationInput
 import app.kotokoto.core.dictation.DraftIngredient
 import app.kotokoto.core.dictation.DraftRecipe
 import app.kotokoto.core.dictation.FailureReason
+import app.kotokoto.core.dictation.GeminiAnswer
+import app.kotokoto.core.dictation.Route
 import java.io.File
 import java.time.Clock
+import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -29,7 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** US-06, de l'écran aux fichiers. Le micro, la transcription et Claude sont remplacés par des faux. */
+/** US-06, de l'écran aux fichiers. Le micro, la transcription et Gemini sont remplacés par des faux. */
 @RunWith(RobolectricTestRunner::class)
 class TrialTest {
 
@@ -43,14 +45,19 @@ class TrialTest {
     private val mic = FakeMic()
     private val vault = FakeVault()
     private var transcript: Transcript = Transcript.Text("Alors le crumble de Mamie, 4 pommes, du sucre")
-    private var answer: (ClaudeModel) -> ClaudeAnswer = { ClaudeAnswer.Draft(crumble) }
-    private val asked = mutableListOf<ClaudeModel>()
+    private var answer: (Route) -> GeminiAnswer = { GeminiAnswer.Draft(crumble) }
+    private val asked = CopyOnWriteArrayList<Route>()
 
     private fun trial() = Trial(
         TrialStore(folder, Clock.systemUTC()),
         mic,
         { _, _ -> transcript },
-        { _, model, _ -> asked += model; answer(model) },
+        { DictationInput.Voice(it.readBytes(), "audio/test") },
+        { _, input ->
+            val route = if (input is DictationInput.Voice) Route.VOICE else Route.TEXT
+            asked += route
+            answer(route)
+        },
         vault,
         app.scope,
     )
@@ -82,12 +89,12 @@ class TrialTest {
         sees("Crumble aux pommes")
         sees("À compléter")
         compose.activity.capture("essai-resultat-clair")
-        assertEquals(ClaudeModel.entries.toSet(), asked.toSet())
+        assertEquals(Route.entries.toSet(), asked.toSet())
 
         scrollsAndTaps("Enregistrer mon avis")
         sees("Répondez aux quatre questions pour enregistrer votre avis.")
         givesReview()
-        sees("Votre avis sur Haiku 5.5")
+        sees("Votre avis sur « Texte »")
         givesReview()
         sees("Dictez 10 recettes que vous connaissez bien. Il en reste 9.")
         sees("1 sur 4")
@@ -145,15 +152,15 @@ class TrialTest {
         dictates()
         taps("Mettre en pause")
         taps("Terminer")
-        seesPart("Saisissez votre clé Claude")
+        seesPart("Saisissez votre clé Gemini")
         assertTrue(asked.isEmpty())
         taps("Retour")
         taps("Saisir")
-        fills("Clé Claude", "pas une clé")
+        fills("Clé Gemini", "pas une clé")
         taps("Enregistrer")
-        sees("Une clé Claude commence par « sk-ant- ». Copiez-la en entier.")
+        sees("Cette clé semble incomplète. Copiez-la en entier depuis Google AI Studio.")
         assertNull(vault.key)
-        fills("Clé Claude", KEY)
+        fills("Clé Gemini", KEY)
         taps("Enregistrer")
         sees("Enregistrée, se termine par 7Q2k")
         taps("Avis à donner")
@@ -161,8 +168,8 @@ class TrialTest {
     }
 
     @Test
-    fun `US-06 apres un echec seul le modele en echec est redemande`() = with(person) {
-        answer = { if (it == ClaudeModel.OPUS) ClaudeAnswer.Failure(FailureReason.NO_NETWORK) else ClaudeAnswer.Draft(crumble) }
+    fun `US-06 apres un echec seul le chemin en echec est redemande`() = with(person) {
+        answer = { if (it == Route.VOICE) GeminiAnswer.Failure(FailureReason.NO_NETWORK) else GeminiAnswer.Draft(crumble) }
         taps("Essai de dictée")
         taps("Commencer une dictée")
         dictates()
@@ -170,27 +177,61 @@ class TrialTest {
         taps("Terminer")
         sees("Pas de réseau. Votre dictée est gardée, réessayez une fois en ligne.")
         asked.clear()
-        answer = { ClaudeAnswer.Draft(crumble) }
+        answer = { GeminiAnswer.Draft(crumble) }
         taps("Réessayer")
-        sees("Votre avis sur Opus 5.6")
-        assertEquals(listOf(ClaudeModel.OPUS), asked)
-        taps("Texte dicté")
+        sees("Votre avis sur « Voix »")
+        assertEquals(listOf(Route.VOICE), asked)
+        taps("Transcription")
         sees("Alors le crumble de Mamie, 4 pommes, du sucre")
     }
 
     @Test
-    fun `US-06 une transcription vide ne part pas chez Claude`() = with(person) {
+    fun `US-06 une transcription vide n empeche pas Gemini d ecouter la voix`() = with(person) {
         transcript = Transcript.Text(" ")
         taps("Essai de dictée")
         taps("Commencer une dictée")
         dictates()
         taps("Mettre en pause")
         taps("Terminer")
+        sees("Votre avis sur « Voix »")
+        assertEquals(listOf(Route.VOICE), asked)
+        taps("Texte")
         seesPart("Aucun mot reconnu.")
-        assertTrue(asked.isEmpty())
+        taps("Voix")
+        givesReview()
+        // Rien à juger côté texte : la dictée est faite, et le bilan le dit.
+        sees("1 sur 4")
+        sees("Dictées que le téléphone n’a pas su transcrire : 1")
+    }
+
+    @Test
+    fun `US-06 une transcription ratee se redemande sans renvoyer la voix`() = with(person) {
+        transcript = Transcript.Failed("ML Kit 9")
+        taps("Essai de dictée")
+        taps("Commencer une dictée")
+        dictates()
+        taps("Mettre en pause")
+        taps("Terminer")
+        sees("Votre avis sur « Voix »")
+        taps("Transcription")
+        seesPart("La transcription n’a pas abouti (ML Kit 9).")
         transcript = Transcript.Text("Quatre pommes")
         taps("Réessayer")
-        sees("Crumble aux pommes")
+        sees("Quatre pommes")
+        taps("Texte")
+        sees("Votre avis sur « Texte »")
+        assertEquals(listOf(Route.VOICE, Route.TEXT), asked)
+    }
+
+    @Test
+    fun `US-06 une dictee de l essai precedent est gardee`() {
+        File(folder, "ancienne").mkdirs()
+        File(folder, "ancienne/dictation.json").writeText(
+            """{"id":"ancienne","kind":"NOISY","createdAt":5,"finished":true,"text":"4 pommes","results":{"OPUS":{"failure":"NO_CREDIT"}}}""",
+        )
+        val dictation = TrialStore(folder, Clock.systemUTC()).get("ancienne")!!
+        assertEquals("4 pommes", dictation.text)
+        assertTrue(dictation.results.isEmpty())
     }
 
     @Test
@@ -239,7 +280,7 @@ class TrialTest {
 
     private companion object {
         // Une fausse clé, seulement pour sa forme.
-        val KEY = "sk-ant-" + "x".repeat(40) + "7Q2k"
+        val KEY = "AQ." + "x".repeat(40) + "7Q2k"
         val crumble = DraftRecipe(
             title = "Crumble aux pommes",
             category = null,

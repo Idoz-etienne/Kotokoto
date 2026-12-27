@@ -43,9 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kotokoto.R
-import app.kotokoto.core.dictation.ClaudeModel
 import app.kotokoto.core.dictation.DraftRecipe
 import app.kotokoto.core.dictation.FailureReason
+import app.kotokoto.core.dictation.Route
 import app.kotokoto.ui.Card
 import app.kotokoto.ui.FieldShape
 import app.kotokoto.ui.Kotokoto
@@ -61,11 +61,14 @@ fun ResultScreen(trial: Trial, id: String, onBack: () -> Unit) {
     val dictations by trial.store.dictations.collectAsStateWithLifecycle()
     val works by trial.work.collectAsStateWithLifecycle()
     val dictation = dictations.firstOrNull { it.id == id } ?: return
-    val work = works[id]
-    // Un onglet par modèle, puis le texte dicté.
+    val running by trial.running.collectAsStateWithLifecycle()
+    val asking by trial.asking.collectAsStateWithLifecycle()
+    val keyEnding by trial.keyEnding.collectAsStateWithLifecycle()
+    val idle = id !in running
+    // Un onglet par chemin, puis ce que le téléphone a transcrit.
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val model = ClaudeModel.entries.getOrNull(tab)
-    val result = model?.let { dictation.results[it] }
+    val route = Route.entries.getOrNull(tab)
+    val result = route?.let { dictation.results[it] }
     val title = (result?.recipe ?: dictation.results.values.firstNotNullOfOrNull { it.recipe })?.title
 
     // Un traitement coupé par la fermeture de l'app reprend tout seul. Un échec attend « Réessayer ».
@@ -79,26 +82,32 @@ fun ResultScreen(trial: Trial, id: String, onBack: () -> Unit) {
         ) {
             ScreenHeader(title ?: stringResource(dictation.kind.title), onBack)
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Segments(ClaudeModel.entries.map { it.label } + stringResource(R.string.result_text), tab) { tab = it }
+                Segments(Route.entries.map { stringResource(it.label) } + stringResource(R.string.result_text), tab) { tab = it }
                 val text = dictation.text
+                // La voix part dès « Terminer » : pas de message d'échec pendant ce court instant.
+                val voiceLeaving = route == Route.VOICE && result == null && !idle && keyEnding != null
                 when {
-                    text == null -> Waiting(speechMessage(work), retry = work.canRetry) { trial.process(id) }
-                    model == null -> Card {
+                    result?.recipe != null -> key(route) { Draft(result.recipe) }
+                    voiceLeaving || (route != null && (id to route) in asking) -> Waiting(
+                        stringResource(if (route == Route.VOICE) R.string.result_listening else R.string.result_formatting),
+                        retry = false,
+                    ) {}
+                    route != Route.VOICE && text == null -> Waiting(speechMessage(works[id]), retry = idle) { trial.process(id) }
+                    route == null -> Card {
                         SelectionContainer {
-                            Text(text, Modifier.padding(16.dp), color = Kotokoto.colors.text, fontSize = 16.sp, lineHeight = 24.sp)
+                            Text(text.orEmpty(), Modifier.padding(16.dp), color = Kotokoto.colors.text, fontSize = 16.sp, lineHeight = 24.sp)
                         }
                     }
-                    result?.recipe != null -> key(model) {
-                        Draft(result.recipe)
-                    }
-                    work != null && result?.failure == null -> Waiting(stringResource(R.string.result_formatting, model.label), retry = false) {}
-                    else -> Waiting(stringResource(failureText(result?.failure)), retry = work == null) { trial.process(id) }
+                    else -> Waiting(stringResource(failureText(result?.failure)), retry = idle) { trial.process(id) }
                 }
-                if (model != null && result?.recipe != null) {
-                    key(model) {
-                        ReviewForm(model, result.recipe.ingredients.size, result.review) { review ->
-                            trial.review(id, model, review)
-                            val next = ClaudeModel.entries.firstOrNull { it != model && dictation.results[it]?.let { r -> r.recipe != null && r.review == null } == true }
+                if (route != null && result?.recipe != null) {
+                    key(route) {
+                        ReviewForm(route, result.recipe.ingredients.size, result.review) { review ->
+                            trial.review(id, route, review)
+                            // L'autre chemin s'ouvre s'il attend un avis, ou s'il faut réessayer.
+                            val next = Route.entries.firstOrNull {
+                                it != route && dictation.results[it]?.review == null && !(it == Route.TEXT && dictation.notTranscribed)
+                            }
                             if (next != null) tab = next.ordinal else onBack()
                         }
                     }
@@ -107,9 +116,6 @@ fun ResultScreen(trial: Trial, id: String, onBack: () -> Unit) {
         }
     }
 }
-
-private val Work?.canRetry: Boolean
-    get() = this == null || this is Work.NoWords || this is Work.Unsupported || this is Work.SpeechFailed
 
 @Composable
 private fun speechMessage(work: Work?): String = when (work) {
@@ -123,10 +129,11 @@ private fun speechMessage(work: Work?): String = when (work) {
 private fun failureText(reason: FailureReason?): Int = when (reason) {
     null -> R.string.fail_no_key
     FailureReason.KEY_REFUSED -> R.string.fail_key
-    FailureReason.NO_CREDIT -> R.string.fail_credit
+    FailureReason.DAILY_LIMIT -> R.string.fail_daily_limit
     FailureReason.BUSY -> R.string.fail_busy
     FailureReason.NO_NETWORK -> R.string.fail_network
     FailureReason.DECLINED -> R.string.fail_declined
+    FailureReason.NO_RECIPE -> R.string.fail_no_recipe
     FailureReason.UNREADABLE -> R.string.fail_unreadable
     FailureReason.OTHER -> R.string.fail_other
 }
@@ -233,7 +240,7 @@ private fun Others(recipe: DraftRecipe) {
 }
 
 @Composable
-private fun ReviewForm(model: ClaudeModel, ingredients: Int, saved: Review?, onSave: (Review) -> Unit) {
+private fun ReviewForm(route: Route, ingredients: Int, saved: Review?, onSave: (Review) -> Unit) {
     val colors = Kotokoto.colors
     var right by rememberSaveable { mutableStateOf(saved?.rightIngredients?.toString().orEmpty()) }
     var invented by rememberSaveable { mutableStateOf(saved?.invented) }
@@ -243,7 +250,7 @@ private fun ReviewForm(model: ClaudeModel, ingredients: Int, saved: Review?, onS
     val number = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle(stringResource(R.string.review_title, model.label))
+        SectionTitle(stringResource(R.string.review_title, stringResource(route.label)))
         LabeledField(
             stringResource(R.string.review_right, ingredients),
             right,

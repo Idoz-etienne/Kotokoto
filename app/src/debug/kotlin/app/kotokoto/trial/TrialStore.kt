@@ -1,15 +1,16 @@
 package app.kotokoto.trial
 
 import android.util.AtomicFile
-import app.kotokoto.core.dictation.ClaudeModel
 import app.kotokoto.core.dictation.DraftRecipe
 import app.kotokoto.core.dictation.FailureReason
+import app.kotokoto.core.dictation.Route
 import java.io.File
 import java.time.Clock
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -26,9 +27,9 @@ enum class Kind(val target: Int) {
 @Serializable
 data class Review(val rightIngredients: Int, val invented: Boolean, val lost: Boolean, val minutes: Int)
 
-/** La réponse d'un modèle pour une dictée. Sans recette ni échec, elle est en route ou à demander. */
+/** La réponse obtenue par un chemin pour une dictée. Sans recette ni échec, elle est en route ou à demander. */
 @Serializable
-data class ModelResult(
+data class RouteResult(
     val recipe: DraftRecipe? = null,
     val failure: FailureReason? = null,
     val review: Review? = null,
@@ -42,10 +43,14 @@ data class Dictation(
     /** « Terminer » a été touché : on ne peut plus rien ajouter à l'enregistrement. */
     val finished: Boolean = false,
     val text: String? = null,
-    val results: Map<ClaudeModel, ModelResult> = emptyMap(),
+    /** Le téléphone n'a pas su transcrire : c'est un résultat de l'essai, pas un avis qui manque. */
+    val notTranscribed: Boolean = false,
+    // Nouveau nom : les réponses de Claude, notées par la 0.3.0 de test, sont ignorées sans perdre la dictée.
+    @SerialName("answers") val results: Map<Route, RouteResult> = emptyMap(),
 ) {
-    /** Faite quand un avis est donné sur chaque modèle. */
-    val reviewed: Boolean get() = ClaudeModel.entries.all { results[it]?.review != null }
+    /** Faite quand un avis est donné sur chaque chemin possible. */
+    val reviewed: Boolean
+        get() = Route.entries.all { results[it]?.review != null || (it == Route.TEXT && notTranscribed) }
 }
 
 /**
@@ -98,11 +103,11 @@ class TrialStore(private val root: File, private val clock: Clock) {
     }
 }
 
-/** Le bilan d'un modèle, à comparer aux seuils de l'essai. */
+/** Le bilan d'un chemin, à comparer aux seuils de l'essai. */
 data class Summary(val reviews: Int, val rightOutOfTen: Double, val invented: Int, val lost: Int, val minutes: Double)
 
-fun List<Dictation>.summary(model: ClaudeModel): Summary? {
-    val rated = mapNotNull { it.results[model] }.filter { it.review != null && it.recipe != null }
+fun List<Dictation>.summary(route: Route): Summary? {
+    val rated = mapNotNull { it.results[route] }.filter { it.review != null && it.recipe != null }
     if (rated.isEmpty()) return null
     val scores = rated.mapNotNull { result ->
         val total = result.recipe!!.ingredients.size

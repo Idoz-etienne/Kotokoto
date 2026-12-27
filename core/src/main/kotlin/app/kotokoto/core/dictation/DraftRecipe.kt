@@ -4,11 +4,11 @@ import app.kotokoto.core.Category
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Ce que Claude tire d'une dictée. Tout ce qui n'a pas été dit vaut `null` : rien n'est deviné. */
+/** Ce que Gemini tire d'une dictée. Tout ce qui n'a pas été dit vaut `null` : rien n'est deviné. */
 @Serializable
 data class DraftRecipe(
     val title: String?,
-    val category: Category?,
+    val category: Category? = null,
     val servings: Int?,
     @SerialName("prep_minutes") val prepMinutes: Int?,
     @SerialName("cook_minutes") val cookMinutes: Int?,

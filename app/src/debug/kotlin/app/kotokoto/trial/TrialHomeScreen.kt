@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kotokoto.R
-import app.kotokoto.core.dictation.ClaudeModel
+import app.kotokoto.core.dictation.Route
 import app.kotokoto.ui.BottomBar
 import app.kotokoto.ui.Card
 import app.kotokoto.ui.DangerButton
@@ -220,14 +220,14 @@ private fun KeyCard(trial: Trial) {
 @Composable
 private fun Summaries(dictations: List<Dictation>) {
     val colors = Kotokoto.colors
-    val summaries = ClaudeModel.entries.mapNotNull { model -> dictations.summary(model)?.let { model to it } }
+    val summaries = Route.entries.mapNotNull { route -> dictations.summary(route)?.let { route to it } }
     if (summaries.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle(stringResource(R.string.trial_summary))
-        summaries.forEach { (model, summary) ->
+        summaries.forEach { (route, summary) ->
             Card {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(model.label, color = colors.text, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(route.label), color = colors.text, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
                     Text(
                         stringResource(
                             R.string.trial_summary_line,
@@ -244,8 +244,18 @@ private fun Summaries(dictations: List<Dictation>) {
                 }
             }
         }
+        val missed = dictations.count { it.notTranscribed }
+        if (missed > 0) {
+            Text(stringResource(R.string.trial_not_transcribed, missed), color = colors.textSecondary, fontSize = 14.sp, lineHeight = 21.sp)
+        }
     }
 }
+
+val Route.label: Int
+    get() = when (this) {
+        Route.VOICE -> R.string.route_voice
+        Route.TEXT -> R.string.route_text
+    }
 
 private fun decimal(value: Double) = String.format(Locale.FRANCE, "%.1f", value)
 

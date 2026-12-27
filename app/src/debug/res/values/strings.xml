@@ -3,14 +3,14 @@
     <string name="trial_title">Essai de dictée</string>
     <string name="trial_intro">Dictez 10 recettes que vous connaissez bien. Il en reste %1$d.</string>
     <string name="trial_intro_done">Les 10 dictées sont faites, merci. Le bilan est en bas de la page.</string>
-    <string name="trial_privacy">Votre voix reste sur ce téléphone. Le texte dicté part chez Anthropic, qui le met en forme.</string>
+    <string name="trial_privacy">Pour cet essai, l’enregistrement de votre voix et sa transcription partent chez Google (Gemini), qui met la recette en forme. Le reste de votre carnet reste sur ce téléphone.</string>
 
-    <string name="trial_key">Clé Claude</string>
+    <string name="trial_key">Clé Gemini</string>
     <string name="trial_key_missing">À saisir pour comparer les réponses</string>
     <string name="trial_key_saved">Enregistrée, se termine par %1$s</string>
     <string name="trial_key_change">Changer</string>
     <string name="trial_key_add">Saisir</string>
-    <string name="trial_key_invalid">Une clé Claude commence par « sk-ant- ». Copiez-la en entier.</string>
+    <string name="trial_key_invalid">Cette clé semble incomplète. Copiez-la en entier depuis Google AI Studio.</string>
     <string name="trial_key_delete">Effacer la clé</string>
 
     <string name="trial_dictations">Vos dictées</string>
@@ -29,6 +29,8 @@
     <string name="trial_continue">Continuer la dictée</string>
     <string name="trial_summary">Bilan</string>
     <string name="trial_summary_line">Ingrédients justes : %1$s sur 10\nQuantités inventées : %2$d\nPassages perdus : %3$d\nCorrection : %4$s min en moyenne\nAvis donnés : %5$d</string>
+
+    <string name="trial_not_transcribed">Dictées que le téléphone n’a pas su transcrire : %1$d</string>
 
     <string name="tip_plain">Racontez la recette comme à un proche, avec les quantités.</string>
     <string name="tip_noisy">Laissez la hotte ou la radio allumée, puis racontez la recette.</string>
@@ -52,25 +54,29 @@
     <string name="rec_unavailable">Le micro est occupé par une autre app. Réessayez dans un instant.</string>
     <string name="rec_open_settings">Ouvrir les réglages</string>
 
-    <string name="result_text">Texte dicté</string>
+    <string name="route_voice">Voix</string>
+    <string name="route_text">Texte</string>
+    <string name="result_listening">Gemini écoute votre dictée et met la recette en forme.</string>
+    <string name="result_text">Transcription</string>
     <string name="result_to_complete">À compléter</string>
     <string name="result_transcribing">Je transcris votre dictée sur ce téléphone. Cela peut prendre un moment.</string>
     <string name="result_downloading">Le téléphone télécharge d’abord de quoi reconnaître le français.</string>
-    <string name="result_formatting">%1$s met la recette en forme.</string>
+    <string name="result_formatting">Gemini met en forme la transcription.</string>
     <string name="result_retry">Réessayer</string>
     <string name="result_no_words">Aucun mot reconnu. Votre enregistrement est gardé : réessayez, ou recommencez plus près du micro.</string>
     <string name="result_speech_failed">La transcription n’a pas abouti (%1$s). Votre enregistrement est gardé, vous pouvez réessayer.</string>
     <string name="result_speech_unsupported">Ce téléphone ne propose pas encore la transcription en français. Votre enregistrement est gardé.</string>
-    <string name="fail_no_key">Saisissez votre clé Claude dans « Essai de dictée », puis réessayez. Votre dictée est gardée.</string>
-    <string name="fail_key">Claude n’accepte pas cette clé. Changez-la dans « Essai de dictée », puis réessayez.</string>
-    <string name="fail_credit">Le crédit de votre clé est épuisé. Rechargez-le sur la console Claude, puis réessayez.</string>
-    <string name="fail_busy">Claude est très demandé. Réessayez dans un instant.</string>
+    <string name="fail_no_key">Saisissez votre clé Gemini dans « Essai de dictée », puis réessayez. Votre dictée est gardée.</string>
+    <string name="fail_key">Google n’accepte pas cette clé. Vérifiez-la dans Google AI Studio ou changez-la dans « Essai de dictée », puis réessayez.</string>
+    <string name="fail_daily_limit">Le nombre de demandes gratuites du jour est atteint. Votre dictée est gardée, réessayez demain matin.</string>
+    <string name="fail_no_recipe">Gemini n’a pas trouvé de recette dans cette dictée. Votre enregistrement est gardé, vous pouvez réessayer.</string>
+    <string name="fail_busy">Gemini est très demandé. Réessayez dans une minute.</string>
     <string name="fail_network">Pas de réseau. Votre dictée est gardée, réessayez une fois en ligne.</string>
-    <string name="fail_declined">Claude n’a pas voulu traiter ce texte. Vous pouvez réessayer.</string>
+    <string name="fail_declined">Gemini n’a pas voulu traiter cette dictée. Vous pouvez réessayer.</string>
     <string name="fail_unreadable">La réponse est arrivée incomplète. Vous pouvez réessayer.</string>
-    <string name="fail_other">Claude n’a pas pu répondre. Vous pouvez réessayer.</string>
+    <string name="fail_other">Gemini n’a pas pu répondre. Vous pouvez réessayer.</string>
 
-    <string name="review_title">Votre avis sur %1$s</string>
+    <string name="review_title">Votre avis sur « %1$s »</string>
     <string name="review_right">Ingrédients justes, sur %1$d</string>
     <string name="review_invented">Quantité inventée ?</string>
     <string name="review_lost">Passage perdu ?</string>

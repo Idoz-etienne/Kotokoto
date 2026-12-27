@@ -12,7 +12,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** La clé Claude de la personne. Elle ne quitte le téléphone que pour parler à Claude. */
+/** La clé Gemini de la personne. Elle ne quitte le téléphone que pour parler à Google. */
 interface KeyVault {
     fun read(): String?
     fun write(key: String?)
@@ -21,7 +21,12 @@ interface KeyVault {
 /** La clé est chiffrée par le coffre du téléphone (Android Keystore), et l'app n'est pas sauvegardée. */
 class AndroidKeyVault(context: Context) : KeyVault {
 
-    private val preferences = context.getSharedPreferences("trial_key", Context.MODE_PRIVATE)
+    private val preferences = context.getSharedPreferences("gemini_key", Context.MODE_PRIVATE)
+
+    init {
+        // La 0.3.0 de test gardait ici une clé Claude, devenue inutile.
+        context.deleteSharedPreferences("trial_key")
+    }
 
     override fun read(): String? {
         val stored = preferences.getString(VALUE, null) ?: return null
@@ -63,7 +68,7 @@ class AndroidKeyVault(context: Context) : KeyVault {
 
     private companion object {
         const val STORE = "AndroidKeyStore"
-        const val ALIAS = "claude_key"
+        const val ALIAS = "gemini_key"
         const val VALUE = "value"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_SIZE = 12

@@ -9,7 +9,7 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US-03 | Carnet vide, tri, résumé, lecture, champs vides cachés, textes des ingrédients et des durées | `NotebookTest`, `HomeScreenTest`, `RecipeTest`, `RecipeTextTest` |
 | US-04 | Enregistrement automatique, « Annuler » 5 secondes, retour immédiat, titre effacé | `NotebookTest`, `AutoSaveTest` |
 | US-05 | Confirmation, suppression, correction en attente ignorée | `NotebookTest` |
-| US-06 | Pause, reprise, passage en arrière-plan, limite de 10 minutes, clé, échecs, avis et bilan | `TrialTest`, `TrialPartsTest`, `ClaudeMessagesTest` |
+| US-06 | Pause, reprise, passage en arrière-plan, limite de 10 minutes, clé, voix et transcription, échecs, avis et bilan | `TrialTest`, `TrialPartsTest`, `GeminiMessagesTest` |
 | US-06 | L'app publiée ne demande ni micro ni réseau | étape de la CI |
 
 ## Non couvert par les tests
@@ -18,4 +18,4 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 
 - US-01 : installation par-dessus une version précédente, recettes conservées.
 - US-02 : confort du déplacement au doigt et de la saisie avec le clavier Samsung.
-- US-06 : vrai micro, vraie transcription, chiffrement de la clé, vraies réponses de Claude, appel entrant. Les tests utilisent des faux pour ces cinq points.
+- US-06 : vrai micro, vraie transcription, compression du son, chiffrement de la clé, vraies réponses de Gemini, appel entrant. Les tests utilisent des faux pour ces six points.
