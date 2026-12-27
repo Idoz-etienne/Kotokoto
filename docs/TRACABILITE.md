@@ -11,7 +11,7 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US-05 | Confirmation, suppression, correction en attente ignorée | `NotebookTest` |
 | US-06 | Pause, reprise, passage en arrière-plan, limite de 10 minutes, clé, voix et transcription, échecs, avis et bilan | `TrialTest`, `TrialPartsTest`, `GeminiMessagesTest` |
 | US-06 | L'app publiée ne demande ni micro ni réseau | étape de la CI |
-| US-23 | Règles des unités : unités liées, liste intégrée, habitudes du carnet, présélection, choix à la main conservé, pluriel | `UnitSuggestionsTest`, `RecipeTextTest` |
+| US-23 | Liste des unités et noms complets, unité présélectionnée, unités liées, habitudes du carnet, choix à la main conservé, quantité en mots, autre unité, anciennes unités gardées, pluriel | `IngredientFormTest`, `UnitSuggestionsTest`, `RecipeTextTest` |
 
 ## Non couvert par les tests
 
@@ -19,4 +19,5 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 
 - US-01 : installation par-dessus une version précédente, recettes conservées.
 - US-02 : confort du déplacement au doigt et de la saisie avec le clavier Samsung.
+- US-23 : place de la liste des unités à l'écran quand le clavier Samsung est ouvert.
 - US-06 : vrai micro, vraie transcription, compression du son, chiffrement de la clé, vraies réponses de Gemini, appel entrant. Les tests utilisent des faux pour ces six points.

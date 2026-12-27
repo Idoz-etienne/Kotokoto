@@ -3,13 +3,16 @@ package app.kotokoto.core
 /** Les unités proposées dans la liste du formulaire, et ce qu'on sait d'elles. */
 object Units {
 
-    /** « Sans unité » : 3 œufs. */
+    /** « Aucune unité » : 3 œufs. */
     const val NONE = ""
 
-    private val WEIGHTS = listOf("g", "kg")
+    private val WEIGHTS = listOf("mg", "g", "kg")
     private val VOLUMES = listOf("ml", "cl", "dl", "l")
 
-    /** Unités qui prennent un pluriel : « 2 tranches de jambon ». */
+    private val UNMEASURED =
+        listOf("c. à café", "c. à soupe", "pincée", "feuille", "botte", "gousse", "tranche", "sachet")
+
+    /** Unités qui prennent un pluriel, dans la liste ou saisies librement : « 2 tranches de jambon ». */
     private val PLURALS = mapOf(
         "pincée" to "pincées",
         "verre" to "verres",
@@ -24,12 +27,16 @@ object Units {
         "pot" to "pots",
     )
 
-    /** Toute la liste, dans l'ordre d'affichage. « Autre » s'y ajoute à l'écran. */
-    val all: List<String> = listOf(NONE) + WEIGHTS + VOLUMES + listOf("c. à café", "c. à soupe") + PLURALS.keys
+    /** Toute la liste, dans l'ordre d'affichage. « Autre unité » s'y ajoute à l'écran. */
+    val all: List<String> = WEIGHTS + VOLUMES + UNMEASURED + NONE
 
     private val ALIASES: Map<String, String> = buildMap {
         all.forEach { put(it, it) }
-        PLURALS.forEach { (one, many) -> put(many, one) }
+        PLURALS.forEach { (one, many) ->
+            put(one, one)
+            put(many, one)
+        }
+        listOf("milligramme", "milligrammes").forEach { put(it, "mg") }
         listOf("gr", "gramme", "grammes").forEach { put(it, "g") }
         listOf("kilo", "kilos", "kilogramme", "kilogrammes").forEach { put(it, "kg") }
         listOf("millilitre", "millilitres").forEach { put(it, "ml") }
@@ -43,8 +50,8 @@ object Units {
     }
 
     /**
-     * L'unité de la liste qui correspond à une saisie libre (« grammes » donne « g »), ou la
-     * saisie elle-même si la liste ne la connaît pas (« bâton »). Sert à compter les habitudes :
+     * L'écriture commune d'une unité (« grammes » donne « g », « tranches » donne « tranche »), ou
+     * la saisie elle-même si l'app ne la connaît pas (« bâton »). Sert à compter les habitudes :
      * les recettes déjà écrites ne sont jamais modifiées.
      */
     fun canonical(unit: String): String {
@@ -54,7 +61,7 @@ object Units {
 
     /**
      * Les unités de la même mesure, celle de départ en tête : d'abord les plus grandes, puis les
-     * plus petites, toujours de proche en proche. « cl » donne cl, dl, l, ml. Vide si l'unité ne
+     * plus petites, toujours de proche en proche. « cl » donne cl, dl, l, ml et « g » donne g, kg, mg. Vide si l'unité ne
      * mesure ni un poids ni un volume.
      */
     fun linkedTo(unit: String): List<String> {
@@ -64,7 +71,7 @@ object Units {
         return scale.drop(at) + scale.take(at).reversed()
     }
 
-    /** « 2 tranches », mais « 1/2 tranche » et « 2 c. à soupe ». Une unité libre reste telle quelle. */
+    /** « 2 tranches », mais « 1/2 tranche » et « 2 c. à soupe ». Une unité inconnue reste telle quelle. */
     internal fun agreed(unit: String, quantity: String): String {
         val plural = PLURALS[unit] ?: return unit
         return if (Quantities.isPlural(quantity)) plural else unit

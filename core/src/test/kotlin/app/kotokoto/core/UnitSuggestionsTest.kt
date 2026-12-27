@@ -10,12 +10,24 @@ class UnitSuggestionsTest {
 
     private fun suggestions(vararg past: Ingredient) = UnitSuggestions(past.toList())
 
+    @Test
+    fun `la liste contient les unites choisies par l utilisateur, dans son ordre`() {
+        assertEquals(
+            listOf(
+                "mg", "g", "kg", "ml", "cl", "dl", "l", "c. à café", "c. à soupe",
+                "pincée", "feuille", "botte", "gousse", "tranche", "sachet", Units.NONE,
+            ),
+            Units.all,
+        )
+    }
+
     // Unités liées
 
     @Test
     fun `les unites liees vont vers les plus grandes puis vers les plus petites`() {
-        assertEquals(listOf("kg", "g"), Units.linkedTo("kg"))
-        assertEquals(listOf("g", "kg"), Units.linkedTo("g"))
+        assertEquals(listOf("kg", "g", "mg"), Units.linkedTo("kg"))
+        assertEquals(listOf("g", "kg", "mg"), Units.linkedTo("g"))
+        assertEquals(listOf("mg", "g", "kg"), Units.linkedTo("mg"))
         assertEquals(listOf("cl", "dl", "l", "ml"), Units.linkedTo("cl"))
         assertEquals(listOf("ml", "cl", "dl", "l"), Units.linkedTo("ml"))
         assertEquals(listOf("l", "dl", "cl", "ml"), Units.linkedTo("l"))
@@ -38,14 +50,14 @@ class UnitSuggestionsTest {
 
     @Test
     fun `un ingredient inconnu suit l unite que je viens de choisir`() {
-        assertEquals(listOf("kg", "g"), suggestions().forIngredient("Fleurs de sureau", chosen = "kg"))
+        assertEquals(listOf("kg", "g", "mg"), suggestions().forIngredient("Fleurs de sureau", chosen = "kg"))
         assertEquals(listOf("cl", "dl", "l", "ml"), suggestions().forIngredient("Sirop de sureau", chosen = "cl"))
         assertEquals(emptyList<String>(), suggestions().forIngredient("Fleurs de sureau", chosen = "botte"))
     }
 
     @Test
     fun `un ingredient courant suit la liste integree`() {
-        assertEquals(listOf("cl", "ml", "l", "verre"), suggestions().forIngredient("Lait"))
+        assertEquals(listOf("cl", "ml", "l"), suggestions().forIngredient("Lait"))
         assertEquals("g", suggestions().forIngredient("farine de blé").first())
         assertEquals(Units.NONE, suggestions().forIngredient("Œufs").first())
         assertEquals("g", suggestions().forIngredient("Pommes de terre").first())
@@ -54,7 +66,7 @@ class UnitSuggestionsTest {
 
     @Test
     fun `la liste integree ne propose que des unites de la liste, quatre au maximum`() {
-        listOf("huile d'olive", "lait", "sel", "levure", "basilic", "ail", "yaourt", "jambon").forEach { name ->
+        listOf("huile d'olive", "lait", "sel", "levure", "basilic", "persil", "ail", "yaourt", "jambon").forEach { name ->
             val units = suggestions().forIngredient(name)
             assertTrue(name, units.isNotEmpty() && units.size <= UnitSuggestions.MAX && Units.all.containsAll(units))
         }
@@ -91,7 +103,7 @@ class UnitSuggestionsTest {
     @Test
     fun `les ecritures d une meme unite comptent ensemble`() {
         val mine = suggestions(used("noix", "sachet"), used("noix", "grammes"), used("noix", "gr"))
-        assertEquals(listOf("g", "sachet", "kg"), mine.forIngredient("noix"))
+        assertEquals(listOf("g", "sachet", "kg", "mg"), mine.forIngredient("noix"))
     }
 
     @Test

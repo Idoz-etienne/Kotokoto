@@ -21,6 +21,9 @@ fun Activity.capture(name: String) = write(name, screen())
 /** Même chose pour la question affichée par-dessus l'écran. */
 fun captureDialog(name: String) = write(name, ShadowDialog.getLatestDialog().window!!.decorView.toBitmap())
 
+/** Même chose pour une liste ouverte. */
+fun captureView(name: String, view: View) = write(name, view.toBitmap())
+
 private fun write(name: String, image: Bitmap) {
     val file = File("build/captures/$name.png").apply { parentFile?.mkdirs() }
     file.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
