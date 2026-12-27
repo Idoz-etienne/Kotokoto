@@ -5,16 +5,16 @@ object RecipeText {
 
     private const val NBSP = '\u00A0'
 
-    /** « 200 g de lardons fumés », « 2 oignons », « Un peu de poivre », « 10 cl d’huile ». */
+    /** « 200 g de lardons fumés », « 2 tranches de jambon », « 2 oignons », « Un peu de poivre », « 10 cl d’huile ». */
     fun ingredientLine(ingredient: Ingredient): String {
         val name = ingredient.name.trim()
         val quantity = ingredient.quantity.trim()
-        val unit = ingredient.unit.trim()
+        val unit = Units.agreed(ingredient.unit.trim(), quantity)
         val amount = listOf(quantity, unit).filter { it.isNotEmpty() }.joinToString(NBSP.toString())
         val line = when {
             name.isEmpty() -> amount
             amount.isEmpty() -> name
-            unit.isEmpty() && isCount(quantity) -> "$amount$NBSP$name"
+            unit.isEmpty() && Quantities.isCount(quantity) -> "$amount$NBSP$name"
             else -> "$amount ${withPartitive(name)}"
         }
         return line.replaceFirstChar { it.uppercaseChar() }
@@ -29,12 +29,6 @@ object RecipeText {
             rest == 0 -> "$hours${NBSP}h"
             else -> "$hours${NBSP}h$NBSP${rest.toString().padStart(2, '0')}"
         }
-    }
-
-    /** Un nombre se colle au nom (« 2 oignons »), le reste demande « de » (« un peu de poivre »). */
-    private fun isCount(quantity: String): Boolean {
-        val lower = quantity.lowercase()
-        return lower.any { it.isDigit() || it in "½¼¾⅓⅔" } || lower in COUNT_WORDS
     }
 
     private fun withPartitive(name: String): String {
@@ -56,10 +50,6 @@ object RecipeText {
         }
     }
 
-    private val COUNT_WORDS = setOf(
-        "un", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix",
-        "onze", "douze", "quelques", "plusieurs",
-    )
     private val ASPIRATED_H = listOf("haricot", "hareng", "homard", "houmous", "hachis", "haché", "harissa", "haddock", "hot")
     private val ASPIRATED_LIKE = listOf("onze")
 }

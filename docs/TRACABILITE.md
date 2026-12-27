@@ -11,6 +11,7 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US-05 | Confirmation, suppression, correction en attente ignorée | `NotebookTest` |
 | US-06 | Pause, reprise, passage en arrière-plan, limite de 10 minutes, clé, voix et transcription, échecs, avis et bilan | `TrialTest`, `TrialPartsTest`, `GeminiMessagesTest` |
 | US-06 | L'app publiée ne demande ni micro ni réseau | étape de la CI |
+| US-23 | Règles des unités : unités liées, liste intégrée, habitudes du carnet, présélection, choix à la main conservé, pluriel | `UnitSuggestionsTest`, `RecipeTextTest` |
 
 ## Non couvert par les tests
 

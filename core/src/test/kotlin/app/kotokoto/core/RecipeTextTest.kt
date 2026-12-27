@@ -18,6 +18,23 @@ class RecipeTextTest {
     }
 
     @Test
+    fun `une unite de la liste s accorde a partir de deux`() {
+        assertEquals("2 tranches de jambon", line("2", "tranche", "jambon"))
+        assertEquals("1,5 tranche de jambon", line("1,5", "tranche", "jambon"))
+        assertEquals("1/2 verre de lait", line("1/2", "verre", "lait"))
+        assertEquals("2 1/2 verres de lait", line("2 1/2", "verre", "lait"))
+        assertEquals("1 ou 2 gousses d’ail", line("1 ou 2", "gousse", "ail"))
+        assertEquals("Trois brins de thym", line("trois", "brin", "thym"))
+        assertEquals("2 c. à soupe d’huile", line("2", "c. à soupe", "huile"))
+    }
+
+    @Test
+    fun `une unite libre reste telle quelle`() {
+        assertEquals("2 bâton de cannelle", line("2", "bâton", "cannelle"))
+        assertEquals("2 tranches de jambon", line("2", "tranches", "jambon"))
+    }
+
+    @Test
     fun `un nombre se colle au nom`() {
         assertEquals("2 oignons", line("2", "", "oignons"))
         assertEquals("1/2 citron", line("1/2", "", "citron"))
