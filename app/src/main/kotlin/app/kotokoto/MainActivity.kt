@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import app.kotokoto.ui.HomeScreen
+import app.kotokoto.ui.KotokotoNavigation
 import app.kotokoto.ui.KotokotoTheme
 
 class MainActivity : ComponentActivity() {
@@ -12,7 +12,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            KotokotoTheme { HomeScreen() }
+            KotokotoTheme { KotokotoNavigation(application as KotokotoApp) }
         }
     }
 }

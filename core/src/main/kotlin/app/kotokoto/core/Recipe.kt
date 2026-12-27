@@ -1,6 +1,9 @@
 package app.kotokoto.core
 
+import kotlinx.serialization.Serializable
+
 /** Catégories fixes du carnet, dans l'ordre d'affichage du formulaire. */
+@Serializable
 enum class Category {
     STARTER,
     MAIN,
@@ -15,6 +18,7 @@ enum class Category {
  * Un ingrédient. La quantité et l'unité restent du texte : « 1/2 », « un peu », « 2 ou 3 »
  * sont des réponses valables dans une recette de famille.
  */
+@Serializable
 data class Ingredient(
     val id: String,
     val name: String = "",
@@ -24,6 +28,7 @@ data class Ingredient(
     val isBlank: Boolean get() = name.isBlank() && quantity.isBlank() && unit.isBlank()
 }
 
+@Serializable
 data class Step(
     val id: String,
     val text: String = "",
@@ -37,6 +42,7 @@ data class Step(
  * Les identifiants sont uniques partout, et chaque recette appartient à un carnet :
  * c'est ce qui permettra d'ajouter les familles sans convertir les données.
  */
+@Serializable
 data class Recipe(
     val id: String,
     val notebookId: String,

@@ -1,0 +1,217 @@
+package app.kotokoto.ui
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.kotokoto.core.AutoSave
+import app.kotokoto.core.Ingredient
+import app.kotokoto.core.Recipe
+import app.kotokoto.core.Step
+import app.kotokoto.core.moved
+import app.kotokoto.data.RecipeRepository
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+
+data class EditorState(
+    val recipe: Recipe,
+    val isNew: Boolean,
+    val loading: Boolean = false,
+    val titleMissing: Boolean = false,
+    /** L'ingrédient ou l'étape ouvert à la saisie, sous la liste ou dans la liste. */
+    val openItem: String? = null,
+    val canUndo: Boolean = false,
+    val asking: Question? = null,
+    /** La page a fini son travail : où aller ensuite. */
+    val exit: Exit? = null,
+)
+
+enum class Question { QUIT, DELETE }
+
+sealed interface Exit {
+    data class Saved(val id: String) : Exit
+    data object Back : Exit
+    data object Deleted : Exit
+}
+
+/**
+ * Le formulaire, pour écrire comme pour corriger.
+ *
+ * - Nouvelle recette : rien n'entre dans le carnet avant « Enregistrer ». La saisie survit
+ *   à la fermeture de l'app par Android.
+ * - Correction : chaque changement s'enregistre seul, « Annuler » reste proposé 5 secondes.
+ */
+class EditorViewModel(
+    private val repository: RecipeRepository,
+    private val appScope: CoroutineScope,
+    private val savedState: SavedStateHandle,
+    recipeId: String?,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(initialState(recipeId))
+    val state: StateFlow<EditorState> = _state.asStateFlow()
+
+    private var autoSave: AutoSave? = null
+    private var pendingSave: Job? = null
+    private var undoTimer: Job? = null
+    private var finished = false
+
+    init {
+        if (recipeId != null) {
+            viewModelScope.launch {
+                val recipe = repository.observe(recipeId).first()
+                if (recipe == null) {
+                    finish(Exit.Deleted)
+                } else {
+                    autoSave = AutoSave(recipe)
+                    _state.update { it.copy(recipe = recipe, loading = false) }
+                }
+            }
+        }
+    }
+
+    private fun initialState(recipeId: String?): EditorState {
+        if (recipeId != null) return EditorState(Recipe(recipeId, ""), isNew = false, loading = true)
+        val draft = savedState.get<String>(DRAFT)?.let { runCatching { Json.decodeFromString<Recipe>(it) }.getOrNull() }
+        return EditorState(draft ?: Recipe(newId(), ""), isNew = true)
+    }
+
+    fun edit(change: (Recipe) -> Recipe) {
+        if (finished || _state.value.loading) return
+        _state.update {
+            val recipe = change(it.recipe)
+            val missing = if (it.isNew) it.titleMissing && !recipe.hasTitle else !recipe.hasTitle
+            it.copy(recipe = recipe, titleMissing = missing)
+        }
+        if (_state.value.isNew) {
+            savedState[DRAFT] = Json.encodeToString(_state.value.recipe)
+        } else {
+            pendingSave?.cancel()
+            pendingSave = viewModelScope.launch {
+                delay(TYPING_PAUSE_MS)
+                flush()
+            }
+        }
+    }
+
+    fun open(itemId: String?) = _state.update { it.copy(openItem = itemId) }
+
+    fun addIngredient() {
+        val blank = _state.value.recipe.ingredients.firstOrNull { it.isBlank } ?: Ingredient(newId()).also { added ->
+            edit { it.copy(ingredients = it.ingredients + added) }
+        }
+        open(blank.id)
+    }
+
+    fun addStep() {
+        val blank = _state.value.recipe.steps.firstOrNull { it.isBlank } ?: Step(newId()).also { added ->
+            edit { it.copy(steps = it.steps + added) }
+        }
+        open(blank.id)
+    }
+
+    fun change(ingredient: Ingredient) =
+        edit { r -> r.copy(ingredients = r.ingredients.map { if (it.id == ingredient.id) ingredient else it }) }
+
+    fun change(step: Step) = edit { r -> r.copy(steps = r.steps.map { if (it.id == step.id) step else it }) }
+
+    fun removeIngredient(id: String) = edit { r -> r.copy(ingredients = r.ingredients.filterNot { it.id == id }) }
+
+    fun removeStep(id: String) = edit { r -> r.copy(steps = r.steps.filterNot { it.id == id }) }
+
+    fun moveIngredient(from: Int, to: Int) = edit { it.copy(ingredients = it.ingredients.moved(from, to)) }
+
+    fun moveStep(from: Int, to: Int) = edit { it.copy(steps = it.steps.moved(from, to)) }
+
+    /** « Enregistrer » une nouvelle recette. */
+    fun save() {
+        val recipe = _state.value.recipe
+        if (finished) return
+        if (!recipe.hasTitle) {
+            _state.update { it.copy(titleMissing = true, asking = null) }
+            return
+        }
+        finished = true
+        appScope.launch {
+            repository.save(recipe)
+            finish(Exit.Saved(recipe.id))
+        }
+    }
+
+    fun back() {
+        val current = _state.value
+        when {
+            current.isNew && current.recipe.hasContent -> _state.update { it.copy(asking = Question.QUIT) }
+            else -> {
+                flush()
+                finish(Exit.Back)
+            }
+        }
+    }
+
+    fun discard() = finish(Exit.Back)
+
+    fun askDelete() = _state.update { it.copy(asking = Question.DELETE) }
+
+    fun closeQuestion() = _state.update { it.copy(asking = null) }
+
+    fun delete() {
+        if (finished) return
+        finished = true
+        pendingSave?.cancel()
+        appScope.launch {
+            repository.delete(_state.value.recipe.id)
+            finish(Exit.Deleted)
+        }
+    }
+
+    /** Enregistre tout de suite ce qui attend : au retour, ou quand l'app passe en arrière-plan. */
+    fun flush() {
+        pendingSave?.cancel()
+        if (finished) return
+        val auto = autoSave ?: return
+        val toSave = auto.commit(_state.value.recipe) ?: return
+        appScope.launch { repository.save(toSave) }
+        offerUndo()
+    }
+
+    fun undo() {
+        pendingSave?.cancel()
+        undoTimer?.cancel()
+        val previous = autoSave?.undo() ?: return
+        _state.update { it.copy(recipe = previous, canUndo = false, titleMissing = false, openItem = null) }
+        appScope.launch { repository.save(previous) }
+    }
+
+    private fun offerUndo() {
+        _state.update { it.copy(canUndo = true) }
+        undoTimer?.cancel()
+        undoTimer = viewModelScope.launch {
+            delay(UNDO_MS)
+            autoSave?.closeUndo()
+            _state.update { it.copy(canUndo = false) }
+        }
+    }
+
+    private fun finish(exit: Exit) {
+        finished = true
+        savedState.remove<String>(DRAFT)
+        _state.update { it.copy(asking = null, exit = exit) }
+    }
+
+    private fun newId() = UUID.randomUUID().toString()
+
+    companion object {
+        const val UNDO_MS = 5_000L
+        const val TYPING_PAUSE_MS = 600L
+        private const val DRAFT = "draft"
+    }
+}

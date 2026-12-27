@@ -5,10 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,18 +30,63 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kotokoto.R
+import app.kotokoto.core.Recipe
+import app.kotokoto.core.RecipeText
+
+/** [recipes] vaut `null` tant que le carnet n'est pas lu : rien ne clignote à l'ouverture. */
+@Composable
+fun HomeScreen(
+    recipes: List<Recipe>?,
+    onOpen: (String) -> Unit,
+    onWrite: () -> Unit,
+) {
+    ScreenFrame {
+        when {
+            recipes == null -> {
+                HomeHeader()
+                Box(Modifier.weight(1f))
+            }
+            recipes.isEmpty() -> {
+                HomeHeader()
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { EmptyNotebook() }
+            }
+            else -> LazyColumn(
+                Modifier.weight(1f),
+                contentPadding = PaddingValues(bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item { Box(Modifier.padding(bottom = 8.dp)) { HomeHeader() } }
+                items(recipes, key = { it.id }) { RecipeCard(it) { onOpen(it.id) } }
+            }
+        }
+        BottomBar { PrimaryButton(stringResource(R.string.write_recipe), onWrite) }
+    }
+}
 
 @Composable
-fun HomeScreen() {
+private fun RecipeCard(recipe: Recipe, onClick: () -> Unit) {
     val colors = Kotokoto.colors
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(colors.background)
-            .safeDrawingPadding(),
-    ) {
-        HomeHeader()
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { EmptyNotebook() }
+    val details = listOfNotNull(
+        recipe.from.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.recipe_from, it) },
+        recipe.totalMinutes?.let(RecipeText::duration),
+    ).joinToString(" · ")
+    Card(Modifier.padding(horizontal = 20.dp), onClick) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    recipe.title,
+                    Modifier.weight(1f),
+                    color = colors.text,
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                recipe.category?.let { CategoryTag(it) }
+            }
+            if (details.isNotEmpty()) {
+                Text(details, color = colors.textSecondary, fontSize = 13.sp, lineHeight = 18.sp)
+            }
+        }
     }
 }
 

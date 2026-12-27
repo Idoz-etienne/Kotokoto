@@ -4,7 +4,8 @@ Les recettes de famille, dans un carnet Android qui marche sans compte et sans r
 
 ## Où en est l'app
 
-Version 0.1.0 : le socle. L'app s'ouvre sur un carnet vide, en clair ou en sombre selon le téléphone.
+Version 0.2.0 : le premier carnet. On peut écrire, lire, corriger et supprimer des recettes.
+Il n'y a encore ni export ni sauvegarde : ils arrivent dans l'incrément 2.
 L'historique est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Organisation
@@ -16,6 +17,8 @@ L'historique est dans [CHANGELOG.md](CHANGELOG.md).
 | `docs` | [Traçabilité des tests](docs/TRACABILITE.md), [signature](docs/SIGNATURE.md) |
 
 Les textes sont dans `app/src/main/res/values/strings.xml`, les couleurs dans `app/src/main/kotlin/app/kotokoto/ui/Theme.kt`.
+
+Les recettes sont dans une base Room. Son schéma est suivi dans `app/schemas` : tout changement demande une migration testée.
 
 ## Compiler et tester
 
