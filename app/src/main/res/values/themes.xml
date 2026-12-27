@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Seulement pour l'instant du démarrage : les couleurs de l'app sont dans ui/Theme.kt. -->
+    <color name="window_background">#FAFAF7</color>
+    <color name="ic_launcher_background">#FFC9A8</color>
+
+    <style name="Theme.Kotokoto" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+</resources>
