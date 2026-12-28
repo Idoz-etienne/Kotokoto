@@ -1,6 +1,5 @@
 package app.kotokoto.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -106,15 +103,12 @@ fun UnitField(
                 )
                 Icon(painterResource(R.drawable.ic_down), null, Modifier.size(20.dp), tint = colors.textSecondary)
             }
-            DropdownMenu(
+            OpenMenu(
                 open,
-                onDismissRequest = { open = false },
+                onDismiss = { open = false },
                 Modifier
                     .width(280.dp)
                     .heightIn(max = 380.dp),
-                shape = RoundedCornerShape(14.dp),
-                containerColor = colors.card,
-                border = BorderStroke(1.dp, colors.border),
             ) {
                 UnitChoices(
                     selected = unit.takeUnless { writesUnit },

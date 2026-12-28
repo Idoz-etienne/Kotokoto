@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -243,6 +244,21 @@ fun CategoryTag(category: Category) {
         lineHeight = 16.sp,
         fontWeight = FontWeight.Medium,
         maxLines = 1,
+    )
+}
+
+/** Une liste qui s'ouvre sous ce qu'on vient de toucher. */
+@Composable
+fun OpenMenu(open: Boolean, onDismiss: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val colors = Kotokoto.colors
+    DropdownMenu(
+        open,
+        onDismiss,
+        modifier,
+        shape = RoundedCornerShape(14.dp),
+        containerColor = colors.card,
+        border = BorderStroke(1.dp, colors.border),
+        content = content,
     )
 }
 

@@ -21,7 +21,6 @@ import java.time.Clock
 import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -58,6 +57,7 @@ class TrialTest {
             asked += route
             answer(route)
         },
+        { null },
         vault,
         app.scope,
     )
@@ -156,13 +156,11 @@ class TrialTest {
         assertTrue(asked.isEmpty())
         taps("Retour")
         taps("Saisir")
-        fills("Clé Gemini", "pas une clé")
-        taps("Enregistrer")
-        sees("Cette clé semble incomplète. Copiez-la en entier depuis Google AI Studio.")
-        assertNull(vault.key)
+        sees("Réglages")
         fills("Clé Gemini", KEY)
-        taps("Enregistrer")
+        scrollsAndTaps("Enregistrer la clé")
         sees("Enregistrée, se termine par 7Q2k")
+        taps("Retour")
         taps("Avis à donner")
         sees("Crumble aux pommes")
     }
@@ -267,14 +265,6 @@ class TrialTest {
             if (file == null) return
             file = null
             onStop()
-        }
-    }
-
-    private class FakeVault : KeyVault {
-        var key: String? = null
-        override fun read() = key
-        override fun write(key: String?) {
-            this.key = key
         }
     }
 

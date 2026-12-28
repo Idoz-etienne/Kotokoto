@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import app.kotokoto.data.KotokotoDatabase
 import app.kotokoto.data.RecipeRepository
+import app.kotokoto.data.Settings
 import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +17,8 @@ class KotokotoApp : Application() {
     }
 
     val recipes by lazy { RecipeRepository(database.recipes(), Clock.systemUTC()) }
+
+    val settings by lazy { Settings(this) }
 
     /** Pour les enregistrements qui doivent aboutir même si l'écran se ferme. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

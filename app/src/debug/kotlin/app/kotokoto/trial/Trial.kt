@@ -1,6 +1,7 @@
 package app.kotokoto.trial
 
 import app.kotokoto.core.dictation.DictationInput
+import app.kotokoto.core.dictation.FailureReason
 import app.kotokoto.core.dictation.GeminiAnswer
 import app.kotokoto.core.dictation.Route
 import java.io.File
@@ -24,6 +25,8 @@ sealed interface Work {
     data class SpeechFailed(val detail: String) : Work
 }
 
+enum class KeyResult { INCOMPLETE, REFUSED, SAVED, SAVED_UNCHECKED }
+
 /** Tout l'essai de dictée. Il vit aussi longtemps que l'app, pour finir son travail écran fermé. */
 class Trial(
     val store: TrialStore,
@@ -31,6 +34,7 @@ class Trial(
     private val transcriber: Transcriber,
     private val packVoice: (File) -> DictationInput.Voice,
     private val gemini: GeminiClient,
+    private val checker: KeyChecker,
     private val vault: KeyVault,
     private val scope: CoroutineScope,
 ) {
@@ -50,13 +54,18 @@ class Trial(
     private val _keyEnding = MutableStateFlow(vault.read()?.takeLast(4))
     val keyEnding: StateFlow<String?> = _keyEnding.asStateFlow()
 
-    fun saveKey(key: String): Boolean {
+    /** Google vérifie la clé avant qu'elle soit gardée. S'il ne répond pas, elle est gardée quand même. */
+    fun saveKey(key: String, onResult: (KeyResult) -> Unit) {
         val clean = key.trim()
         // Google a plusieurs formes de clés : seule une copie incomplète est refusée ici.
-        if (clean.length < MIN_KEY || clean.any { it.isWhitespace() || it.code > 126 }) return false
-        vault.write(clean)
-        _keyEnding.value = clean.takeLast(4)
-        return true
+        if (clean.length < MIN_KEY || clean.any { it.isWhitespace() || it.code > 126 }) return onResult(KeyResult.INCOMPLETE)
+        scope.launch {
+            val problem = checker.check(clean)
+            if (problem == FailureReason.KEY_REFUSED) return@launch onResult(KeyResult.REFUSED)
+            vault.write(clean)
+            _keyEnding.value = clean.takeLast(4)
+            onResult(if (problem == null) KeyResult.SAVED else KeyResult.SAVED_UNCHECKED)
+        }
     }
 
     fun deleteKey() {

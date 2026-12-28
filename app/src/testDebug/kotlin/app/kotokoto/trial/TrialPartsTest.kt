@@ -63,6 +63,30 @@ class TrialPartsTest {
     }
 
     @Test
+    fun `US-14 verifier la cle n envoie rien d autre`() {
+        var asked = ""
+        var header: String? = null
+        var status = 200
+        val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
+            createContext("/") { exchange ->
+                asked = "${exchange.requestMethod} ${exchange.requestURI}"
+                header = exchange.requestHeaders.getFirst("x-goog-api-key")
+                exchange.sendResponseHeaders(status, 2)
+                exchange.responseBody.use { it.write("{}".toByteArray()) }
+            }
+            start()
+        }
+        val checker = HttpKeyChecker("http://127.0.0.1:${server.address.port}/modele")
+        assertEquals(null, runBlocking { checker.check("ma-cle") })
+        assertEquals("GET /modele", asked)
+        assertEquals("ma-cle", header)
+        status = 403
+        assertEquals(FailureReason.KEY_REFUSED, runBlocking { checker.check("ma-cle") })
+        server.stop(0)
+        assertEquals(FailureReason.NO_NETWORK, runBlocking { checker.check("ma-cle") })
+    }
+
+    @Test
     fun `US-06 le bilan ramene chaque dictee sur 10`() {
         fun dictation(ingredients: Int, review: Review) = Dictation(
             "d$ingredients", Kind.PLAIN, 0, finished = true, text = "x",

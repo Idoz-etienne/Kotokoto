@@ -64,6 +64,13 @@ class GeminiMessagesTest {
     }
 
     @Test
+    fun `une cle inconnue de Google est refusee des la verification`() {
+        assertNull(GeminiMessages.readCheck(200, "{}"))
+        assertEquals(FailureReason.KEY_REFUSED, GeminiMessages.readCheck(400, """{"error":{"details":[{"reason":"API_KEY_INVALID"}]}}"""))
+        assertEquals(FailureReason.BUSY, GeminiMessages.readCheck(503, ""))
+    }
+
+    @Test
     fun `une categorie absente ou inconnue vaut sans categorie`() {
         fun category(json: String) = (GeminiMessages.read(200, answer("STOP", json)) as GeminiAnswer.Draft).recipe.category
         assertNull(category(draft.replace("\"category\":\"dessert\",", "")))
