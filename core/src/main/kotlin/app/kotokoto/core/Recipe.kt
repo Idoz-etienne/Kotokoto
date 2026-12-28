@@ -5,11 +5,11 @@ import kotlinx.serialization.Serializable
 /** Catégories fixes du carnet, dans l'ordre d'affichage du formulaire. */
 @Serializable
 enum class Category {
+    APERITIF,
     STARTER,
     MAIN,
     SIDE,
     DESSERT,
-    SNACK,
     DRINK,
     BASE,
 }

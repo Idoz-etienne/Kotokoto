@@ -12,6 +12,7 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US-06 | Pause, reprise, passage en arrière-plan, limite de 10 minutes, clé, voix et transcription, échecs, avis et bilan | `TrialTest`, `TrialPartsTest`, `GeminiMessagesTest` |
 | US-06 | L'app publiée ne demande ni micro ni réseau | étape de la CI |
 | US-23 | Liste des unités et noms complets, unité présélectionnée, unités liées, habitudes du carnet, choix à la main conservé, quantité en mots, autre unité, anciennes unités gardées, pluriel | `IngredientFormTest`, `UnitSuggestionsTest`, `RecipeTextTest` |
+| US-24 | Ordre des catégories, Apéritif, anciennes recettes, saisies et dictées en Goûter gardées sans catégorie | `NotebookTest`, `RecipeRepositoryTest`, `RecipeDraftTest`, `TrialStoreTest` |
 
 ## Non couvert par les tests
 

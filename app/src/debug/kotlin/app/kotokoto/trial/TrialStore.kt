@@ -93,13 +93,19 @@ class TrialStore(private val root: File, private val clock: Clock) {
     private fun readAll(): List<Dictation> = root.listFiles().orEmpty()
         .mapNotNull { folder ->
             runCatching {
-                Json { ignoreUnknownKeys = true }.decodeFromString<Dictation>(AtomicFile(File(folder, META)).readFully().decodeToString())
+                tolerant.decodeFromString<Dictation>(AtomicFile(File(folder, META)).readFully().decodeToString())
             }.getOrNull()
         }
         .sortedBy { it.createdAt }
 
     private companion object {
         const val META = "dictation.json"
+
+        val tolerant = Json {
+            ignoreUnknownKeys = true
+            // Une catégorie retirée de l'app ne fait pas perdre la dictée.
+            coerceInputValues = true
+        }
     }
 }
 

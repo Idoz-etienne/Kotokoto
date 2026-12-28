@@ -59,6 +59,18 @@ class RecipeRepositoryTest {
     }
 
     @Test
+    fun `US-24 une recette en Gouter reste dans le carnet, sans categorie`() = runBlocking {
+        val db = open()
+        val repository = RecipeRepository(db.recipes(), at(10))
+        repository.save(NotebookRobot.tartiflette)
+        db.openHelper.writableDatabase.execSQL("UPDATE recipes SET category = 'SNACK'")
+        val recipe = repository.observeAll().first().single()
+        assertEquals(null, recipe.category)
+        assertTrue(recipe.copy(notebookId = "").sameContentAs(NotebookRobot.tartiflette.copy(category = null)))
+        db.close()
+    }
+
+    @Test
     fun `une recette sans titre n entre pas dans le carnet`() {
         val db = open()
         assertThrows(IllegalArgumentException::class.java) {

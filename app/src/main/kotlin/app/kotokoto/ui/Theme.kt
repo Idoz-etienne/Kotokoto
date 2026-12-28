@@ -69,11 +69,11 @@ object Pastel {
     val Ink = Color(0xFF2F3A4F)
 
     fun of(category: Category): Color = when (category) {
+        Category.APERITIF -> Lavender
         Category.STARTER -> Aqua
         Category.MAIN -> Peach
         Category.SIDE -> Yellow
         Category.DESSERT -> Pink
-        Category.SNACK -> Lavender
         Category.DRINK -> Blue
         Category.BASE -> Sand
     }

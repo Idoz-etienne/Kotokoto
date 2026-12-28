@@ -149,9 +149,9 @@ class NotebookRobot(private val compose: AppRule) {
         )
         val others = arrayOf(
             Recipe("c", "", "Citronnade", "Léa", Category.DRINK, prepMinutes = 10),
-            Recipe("g", "", "Gâteau au yaourt", "Tata Sylvie", Category.SNACK, prepMinutes = 45),
+            Recipe("g", "", "Gâteau au yaourt", "Tata Sylvie", Category.DESSERT, prepMinutes = 45),
             Recipe("d", "", "Gratin dauphinois", category = Category.SIDE, prepMinutes = 20, cookMinutes = 60),
-            Recipe("r", "", "Riz au lait", "Papi Marcel", Category.DESSERT, cookMinutes = 50),
+            Recipe("a", "", "Cake aux olives", "Léa", Category.APERITIF, prepMinutes = 15, cookMinutes = 45),
             Recipe("s", "", "Soupe au potiron", category = Category.STARTER, cookMinutes = 40),
         )
     }
