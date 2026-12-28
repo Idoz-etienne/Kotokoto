@@ -221,11 +221,11 @@ fun SectionTitle(text: String) {
 @Composable
 fun categoryName(category: Category): String = stringResource(
     when (category) {
+        Category.APERITIF -> R.string.category_aperitif
         Category.STARTER -> R.string.category_starter
         Category.MAIN -> R.string.category_main
         Category.SIDE -> R.string.category_side
         Category.DESSERT -> R.string.category_dessert
-        Category.SNACK -> R.string.category_snack
         Category.DRINK -> R.string.category_drink
         Category.BASE -> R.string.category_base
     },

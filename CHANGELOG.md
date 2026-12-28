@@ -1,5 +1,9 @@
 # Historique
 
+## 0.5.0
+
+- Catégories : « Apéritif » arrive en premier, « Goûter » disparaît. Une recette encore classée en Goûter reste dans le carnet, sans catégorie.
+
 ## 0.4.0
 
 - Un ingrédient se saisit dans l'ordre : nom, quantité, unité. L'unité se choisit dans une liste, avec son nom complet et son abréviation. La recette n'affiche que l'abréviation.

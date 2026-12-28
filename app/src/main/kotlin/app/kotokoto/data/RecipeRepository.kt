@@ -47,6 +47,7 @@ private fun RecipeWithDetails.toRecipe() = Recipe(
     notebookId = recipe.notebookId,
     title = recipe.title,
     from = recipe.from,
+    // Une catégorie retirée de l'app (« Goûter ») vaut « sans catégorie ».
     category = Category.entries.firstOrNull { it.name == recipe.category },
     servings = recipe.servings,
     prepMinutes = recipe.prepMinutes,

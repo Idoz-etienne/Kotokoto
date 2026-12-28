@@ -72,11 +72,11 @@
     <string name="unit_none">Aucune unité</string>
 
     <!-- Catégories -->
+    <string name="category_aperitif">Apéritif</string>
     <string name="category_starter">Entrée</string>
     <string name="category_main">Plat</string>
     <string name="category_side">Accompagnement</string>
     <string name="category_dessert">Dessert</string>
-    <string name="category_snack">Goûter</string>
     <string name="category_drink">Boisson</string>
     <string name="category_base">Base et sauce</string>
 

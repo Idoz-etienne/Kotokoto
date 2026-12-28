@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.kotokoto.core.AutoSave
 import app.kotokoto.core.Ingredient
 import app.kotokoto.core.Recipe
+import app.kotokoto.core.RecipeDraft
 import app.kotokoto.core.Step
 import app.kotokoto.core.UnitSuggestions
 import app.kotokoto.core.moved
@@ -20,7 +21,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 data class EditorState(
     val recipe: Recipe,
@@ -88,7 +88,7 @@ class EditorViewModel(
 
     private fun initialState(recipeId: String?): EditorState {
         if (recipeId != null) return EditorState(Recipe(recipeId, ""), isNew = false, loading = true)
-        val draft = savedState.get<String>(DRAFT)?.let { runCatching { Json.decodeFromString<Recipe>(it) }.getOrNull() }
+        val draft = savedState.get<String>(DRAFT)?.let { RecipeDraft.read(it) }
         return EditorState(
             draft ?: Recipe(newId(), ""),
             isNew = true,
@@ -104,7 +104,7 @@ class EditorViewModel(
             it.copy(recipe = recipe, titleMissing = missing)
         }
         if (_state.value.isNew) {
-            savedState[DRAFT] = Json.encodeToString(_state.value.recipe)
+            savedState[DRAFT] = RecipeDraft.write(_state.value.recipe)
         } else {
             pendingSave?.cancel()
             pendingSave = viewModelScope.launch {

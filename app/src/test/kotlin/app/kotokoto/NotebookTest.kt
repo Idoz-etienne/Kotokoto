@@ -1,7 +1,9 @@
 package app.kotokoto
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -132,7 +134,7 @@ class NotebookTest {
         has(tartiflette, *others)
         sees("Recette de Mamie Jeanne · 55\u00A0min")
         sees("1\u00A0h\u00A020")
-        val tops = listOf("Citronnade", "Gâteau au yaourt", "Gratin dauphinois", "Riz au lait", "Soupe au potiron", "Tartiflette")
+        val tops = listOf("Cake aux olives", "Citronnade", "Gâteau au yaourt", "Gratin dauphinois", "Soupe au potiron", "Tartiflette")
             .map { compose.onNodeWithText(it).getUnclippedBoundsInRoot().top }
         assertEquals(tops.sorted(), tops)
         compose.activity.capture("carnet-clair")
@@ -272,6 +274,26 @@ class NotebookTest {
         waits(2_000)
         sees("Votre carnet vous attend")
         assertTrue(recipes().isEmpty())
+    }
+
+    // US-24 : classer un apéritif
+
+    @Test
+    fun `US-24 les categories sont dans l ordre, Aperitif en premier`() = with(person) {
+        taps("Écrire une recette")
+        fills("Titre", "Cake aux olives")
+        val names = listOf("Apéritif", "Entrée", "Plat", "Accompagnement", "Dessert", "Boisson", "Base et sauce")
+        assertEquals(
+            names,
+            compose.onAllNodes(isToggleable()).fetchSemanticsNodes().map { it.config[SemanticsProperties.Text].joinToString("") },
+        )
+        seesNot("Goûter")
+        scrollsAndTaps("Apéritif")
+        compose.activity.capture("categories-clair")
+        taps("Enregistrer")
+        sees("Modifier")
+        sees("Apéritif")
+        assertEquals(Category.APERITIF, recipes().single().category)
     }
 
     // Captures en sombre
