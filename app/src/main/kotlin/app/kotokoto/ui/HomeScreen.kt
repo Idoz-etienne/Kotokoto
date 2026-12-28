@@ -61,13 +61,10 @@ fun HomeScreen(
     val menu = remember { mutableStateOf(false) }
     ScreenFrame {
         when {
-            recipes == null -> {
+            // Une seule branche : l'en-tête n'est pas recréé, un toucher pendant la lecture n'est pas perdu.
+            recipes.isNullOrEmpty() -> {
                 HomeHeader(menu, onSettings)
-                Box(Modifier.weight(1f))
-            }
-            recipes.isEmpty() -> {
-                HomeHeader(menu, onSettings)
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { EmptyNotebook() }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (recipes != null) EmptyNotebook() }
             }
             else -> LazyColumn(
                 Modifier.weight(1f),

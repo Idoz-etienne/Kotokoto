@@ -66,7 +66,9 @@ class NotebookRobot(private val compose: AppRule) {
         compose.waitForIdle()
     }
 
+    /** Depuis un carnet vide, une fois lu. */
     fun opensSettings() {
+        sees("Votre carnet vous attend")
         opensMenu()
         taps("Réglages")
         sees("Thème")

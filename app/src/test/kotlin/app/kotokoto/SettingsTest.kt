@@ -1,13 +1,20 @@
 package app.kotokoto
 
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import app.kotokoto.NotebookRobot.Companion.others
 import app.kotokoto.NotebookRobot.Companion.tartiflette
+import app.kotokoto.core.Recipe
 import app.kotokoto.data.Settings
 import app.kotokoto.data.ThemeChoice
+import app.kotokoto.ui.HomeScreen
+import app.kotokoto.ui.KotokotoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +46,24 @@ class SettingsTest {
         sees("Thème")
         taps("Retour")
         sees("Tartiflette")
+    }
+
+    @Test
+    fun `US-25 le menu ouvert pendant la lecture du carnet reste utilisable`() = with(person) {
+        var recipes by mutableStateOf<List<Recipe>?>(null)
+        var opened = 0
+        compose.activity.runOnUiThread {
+            compose.activity.setContent { KotokotoTheme { HomeScreen(recipes, {}, {}, { opened++ }) } }
+        }
+        listOf(emptyList(), listOf(tartiflette)).forEachIndexed { index, read ->
+            recipes = null
+            compose.waitForIdle()
+            opensMenu()
+            recipes = read
+            compose.waitForIdle()
+            taps("Réglages")
+            assertEquals(index + 1, opened)
+        }
     }
 
     @Test
