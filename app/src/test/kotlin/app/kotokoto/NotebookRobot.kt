@@ -1,10 +1,13 @@
 package app.kotokoto
 
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -62,6 +65,27 @@ class NotebookRobot(private val compose: AppRule) {
         compose.onNode(matcher).performScrollTo().performTextReplacement(text)
         compose.waitForIdle()
     }
+
+    /** Le champ de l'unité, fermé, montre [unit]. */
+    fun seesUnit(unit: String) = seesIcon("Unité : $unit")
+
+    /** Ouvre la liste des unités, qui montre [current], et y touche [label]. */
+    fun choosesUnit(current: String, label: String) {
+        tapsIcon("Unité : $current")
+        sees(label)
+        compose.onNode(hasText(label) and isSelectable()).performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    fun capturesList(name: String) {
+        val list = compose.onAllNodes(isSelectable()).fetchSemanticsNodes().first().root as ViewRootForTest
+        captureView(name, list.view.rootView)
+    }
+
+    /** Les choix de la liste ouverte, de haut en bas. */
+    fun unitChoices(): List<String> = compose.onAllNodes(isSelectable()).fetchSemanticsNodes()
+        .sortedBy { it.positionInRoot.y }
+        .map { node -> node.config[SemanticsProperties.Text].joinToString("") }
 
     fun accessibilityAction(description: String, action: String) {
         seesIcon(description)

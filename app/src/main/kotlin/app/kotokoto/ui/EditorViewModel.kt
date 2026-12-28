@@ -7,6 +7,7 @@ import app.kotokoto.core.AutoSave
 import app.kotokoto.core.Ingredient
 import app.kotokoto.core.Recipe
 import app.kotokoto.core.Step
+import app.kotokoto.core.UnitSuggestions
 import app.kotokoto.core.moved
 import app.kotokoto.data.RecipeRepository
 import java.util.UUID
@@ -28,6 +29,9 @@ data class EditorState(
     val titleMissing: Boolean = false,
     /** L'ingrédient ou l'étape ouvert à la saisie, sous la liste ou dans la liste. */
     val openItem: String? = null,
+    val units: UnitSuggestions = UnitSuggestions(emptyList()),
+    /** Les ingrédients ajoutés ici dont personne n'a encore choisi l'unité : elle suit les suggestions. */
+    val suggestedUnits: Set<String> = emptySet(),
     val canUndo: Boolean = false,
     val asking: Question? = null,
     /** La page a fini son travail : où aller ensuite. */
@@ -65,6 +69,10 @@ class EditorViewModel(
     private var finished = false
 
     init {
+        viewModelScope.launch {
+            val past = repository.observeAll().first().sortedByDescending { it.updatedAt }.flatMap { it.ingredients }
+            _state.update { it.copy(units = UnitSuggestions(past)) }
+        }
         if (recipeId != null) {
             viewModelScope.launch {
                 val recipe = repository.observe(recipeId).first()
@@ -81,7 +89,11 @@ class EditorViewModel(
     private fun initialState(recipeId: String?): EditorState {
         if (recipeId != null) return EditorState(Recipe(recipeId, ""), isNew = false, loading = true)
         val draft = savedState.get<String>(DRAFT)?.let { runCatching { Json.decodeFromString<Recipe>(it) }.getOrNull() }
-        return EditorState(draft ?: Recipe(newId(), ""), isNew = true)
+        return EditorState(
+            draft ?: Recipe(newId(), ""),
+            isNew = true,
+            suggestedUnits = savedState.get<ArrayList<String>>(SUGGESTED_UNITS).orEmpty().toSet(),
+        )
     }
 
     fun edit(change: (Recipe) -> Recipe) {
@@ -107,6 +119,7 @@ class EditorViewModel(
     fun addIngredient() {
         val blank = _state.value.recipe.ingredients.firstOrNull { it.isBlank } ?: Ingredient(newId()).also { added ->
             edit { it.copy(ingredients = it.ingredients + added) }
+            keepSuggested(_state.value.suggestedUnits + added.id)
         }
         open(blank.id)
     }
@@ -118,8 +131,24 @@ class EditorViewModel(
         open(blank.id)
     }
 
-    fun change(ingredient: Ingredient) =
+    /** Le nom ou la quantité change : l'unité suit, sauf si la personne l'a choisie. */
+    fun change(ingredient: Ingredient) {
+        val chosenByHand = ingredient.id !in _state.value.suggestedUnits
+        replace(ingredient.copy(unit = _state.value.units.unitFor(ingredient, chosenByHand)))
+    }
+
+    fun chooseUnit(ingredient: Ingredient, unit: String) {
+        keepSuggested(_state.value.suggestedUnits - ingredient.id)
+        replace(ingredient.copy(unit = unit))
+    }
+
+    private fun replace(ingredient: Ingredient) =
         edit { r -> r.copy(ingredients = r.ingredients.map { if (it.id == ingredient.id) ingredient else it }) }
+
+    private fun keepSuggested(ids: Set<String>) {
+        _state.update { it.copy(suggestedUnits = ids) }
+        if (_state.value.isNew) savedState[SUGGESTED_UNITS] = ArrayList(ids)
+    }
 
     fun change(step: Step) = edit { r -> r.copy(steps = r.steps.map { if (it.id == step.id) step else it }) }
 
@@ -204,6 +233,7 @@ class EditorViewModel(
     private fun finish(exit: Exit) {
         finished = true
         savedState.remove<String>(DRAFT)
+        savedState.remove<ArrayList<String>>(SUGGESTED_UNITS)
         _state.update { it.copy(asking = null, exit = exit) }
     }
 
@@ -213,5 +243,6 @@ class EditorViewModel(
         const val UNDO_MS = 5_000L
         const val TYPING_PAUSE_MS = 600L
         private const val DRAFT = "draft"
+        private const val SUGGESTED_UNITS = "suggestedUnits"
     }
 }

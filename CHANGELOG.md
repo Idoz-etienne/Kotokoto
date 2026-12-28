@@ -1,5 +1,12 @@
 # Historique
 
+## 0.4.0
+
+- Un ingrédient se saisit dans l'ordre : nom, quantité, unité. L'unité se choisit dans une liste, avec son nom complet et son abréviation. La recette n'affiche que l'abréviation.
+- Jusqu'à 4 unités suggérées par ingrédient, la première présélectionnée : les habitudes du carnet d'abord, puis les unités liées. Une unité choisie à la main n'est jamais remplacée.
+- « Autre unité » permet d'écrire la sienne. Les unités déjà saisies restent telles quelles.
+- À la lecture, l'unité s'accorde : « 2 tranches de jambon ».
+
 ## 0.3.1
 
 - App de test seulement : essai de dictée. Enregistrement avec pause et reprise, puis comparaison de deux chemins avec Gemini 3.8 Flash : la voix envoyée directement, ou la transcription faite par le téléphone. Avis et bilan.

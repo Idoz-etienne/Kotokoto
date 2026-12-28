@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +26,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +63,7 @@ import app.kotokoto.core.Ingredient
 import app.kotokoto.core.Recipe
 import app.kotokoto.core.RecipeText
 import app.kotokoto.core.Step
+import app.kotokoto.core.Units
 
 @Composable
 fun EditorScreen(state: EditorState, model: EditorViewModel) {
@@ -131,7 +137,7 @@ private fun Form(state: EditorState, model: EditorViewModel) {
                 model.edit { it.copy(cookMinutes = v) }
             }
         }
-        IngredientsSection(recipe, state.openItem, model)
+        IngredientsSection(state, model)
         StepsSection(recipe, state.openItem, model)
         LabeledField(
             stringResource(R.string.note),
@@ -208,15 +214,16 @@ private class Suffix(private val suffix: String) : VisualTransformation {
 }
 
 @Composable
-private fun IngredientsSection(recipe: Recipe, openItem: String?, model: EditorViewModel) {
+private fun IngredientsSection(state: EditorState, model: EditorViewModel) {
+    val recipe = state.recipe
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.ingredients))
         if (recipe.ingredients.isNotEmpty()) {
             Card {
                 Box(Modifier.padding(vertical = 4.dp)) {
                     ReorderableColumn(recipe.ingredients, { it.id }, model::moveIngredient) { _, ingredient, handle ->
-                        if (ingredient.id == openItem) {
-                            IngredientEditor(ingredient, model::change) { model.open(null) }
+                        if (ingredient.id == state.openItem) {
+                            IngredientEditor(ingredient, state, model)
                         } else {
                             val line = RecipeText.ingredientLine(ingredient)
                             ItemRow(
@@ -301,35 +308,58 @@ private fun EditorBlock(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun IngredientEditor(ingredient: Ingredient, onChange: (Ingredient) -> Unit, onDone: () -> Unit) {
+private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: EditorViewModel) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(ingredient.id) { focus.requestFocus() }
-    val next = KeyboardOptions(imeAction = ImeAction.Next)
+    val suggestions = state.units.forIngredient(ingredient.name, ingredient.unit)
+    var writesUnit by rememberSaveable(ingredient.id) {
+        mutableStateOf(ingredient.unit !in Units.all && ingredient.unit !in suggestions)
+    }
     EditorBlock {
+        LabeledField(
+            stringResource(R.string.ingredient),
+            ingredient.name,
+            { model.change(ingredient.copy(name = it)) },
+            fieldModifier = Modifier.focusRequester(focus),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             LabeledField(
                 stringResource(R.string.quantity),
                 ingredient.quantity,
-                { onChange(ingredient.copy(quantity = it)) },
-                Modifier.weight(1f),
-                Modifier.focusRequester(focus),
-                keyboardOptions = next,
+                { model.change(ingredient.copy(quantity = it)) },
+                Modifier.width(92.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             )
-            LabeledField(
-                stringResource(R.string.unit),
-                ingredient.unit,
-                { onChange(ingredient.copy(unit = it)) },
-                Modifier.weight(1f),
-                keyboardOptions = next,
+            UnitField(
+                unit = ingredient.unit,
+                writesUnit = writesUnit,
+                suggestions = suggestions,
+                suggested = ingredient.id in state.suggestedUnits && ingredient.unit.isNotEmpty(),
+                onChoose = {
+                    writesUnit = false
+                    model.chooseUnit(ingredient, it)
+                },
+                onOther = {
+                    if (!writesUnit) model.chooseUnit(ingredient, Units.NONE)
+                    writesUnit = true
+                },
+                modifier = Modifier.weight(1f),
             )
         }
-        LabeledField(
-            stringResource(R.string.ingredient),
-            ingredient.name,
-            { onChange(ingredient.copy(name = it)) },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onDone() }),
-        )
+        if (writesUnit) {
+            LabeledField(
+                stringResource(R.string.unit_yours),
+                ingredient.unit,
+                { model.chooseUnit(ingredient, it) },
+                placeholder = stringResource(R.string.unit_yours_hint),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { model.open(null) }),
+            )
+            if (ingredient.name.isNotBlank()) {
+                FieldNote(stringResource(R.string.unit_yours_note, ingredient.name.trim()))
+            }
+        }
     }
 }
 

@@ -33,6 +33,15 @@
     <string name="category">Catégorie</string>
     <string name="quantity">Quantité</string>
     <string name="unit">Unité</string>
+    <string name="unit_value">Unité : %1$s</string>
+    <string name="unit_suggested">Unité suggérée</string>
+    <string name="unit_suggestions">Suggestions pour cet ingrédient</string>
+    <string name="unit_others">Autres unités</string>
+    <string name="unit_all">Toutes les unités</string>
+    <string name="unit_other">Autre unité</string>
+    <string name="unit_yours">Votre unité</string>
+    <string name="unit_yours_hint">Ex. : bâton</string>
+    <string name="unit_yours_note">Elle vous sera proposée la prochaine fois pour « %1$s ».</string>
     <string name="ingredient">Ingrédient</string>
     <string name="add_ingredient">Ajouter un ingrédient</string>
     <string name="add_step">Ajouter une étape</string>
@@ -43,6 +52,24 @@
     <string name="move_down">Descendre</string>
     <string name="remove_item">Retirer %1$s</string>
     <string name="minutes_suffix">\u0020min</string>
+
+    <!-- Noms des unités, suivis de leur abréviation dans la liste -->
+    <string name="unit_mg">Milligramme</string>
+    <string name="unit_g">Gramme</string>
+    <string name="unit_kg">Kilogramme</string>
+    <string name="unit_ml">Millilitre</string>
+    <string name="unit_cl">Centilitre</string>
+    <string name="unit_dl">Décilitre</string>
+    <string name="unit_l">Litre</string>
+    <string name="unit_teaspoon">Cuillère à café</string>
+    <string name="unit_tablespoon">Cuillère à soupe</string>
+    <string name="unit_pinch">Pincée</string>
+    <string name="unit_leaf">Feuille</string>
+    <string name="unit_bunch">Botte</string>
+    <string name="unit_clove">Gousse</string>
+    <string name="unit_slice">Tranche</string>
+    <string name="unit_sachet">Sachet</string>
+    <string name="unit_none">Aucune unité</string>
 
     <!-- Catégories -->
     <string name="category_starter">Entrée</string>
