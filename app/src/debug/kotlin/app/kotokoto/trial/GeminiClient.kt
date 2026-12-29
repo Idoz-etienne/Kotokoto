@@ -14,6 +14,34 @@ fun interface GeminiClient {
     suspend fun format(key: String, input: DictationInput): GeminiAnswer
 }
 
+fun interface KeyChecker {
+    /** `null` si Google accepte la clé, sinon ce qui a empêché de le savoir. */
+    suspend fun check(key: String): FailureReason?
+}
+
+/** Demande à Google la fiche du modèle : la clé est vérifiée sans envoyer de dictée. */
+class HttpKeyChecker(private val url: String = GeminiMessages.MODEL_URL) : KeyChecker {
+
+    override suspend fun check(key: String): FailureReason? = withContext(Dispatchers.IO) {
+        try {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = 10_000
+                connection.readTimeout = 10_000
+                connection.instanceFollowRedirects = false
+                connection.setRequestProperty("x-goog-api-key", key)
+                val status = connection.responseCode
+                val stream = if (status < 400) connection.inputStream else connection.errorStream
+                GeminiMessages.readCheck(status, stream?.use { it.readBytes().decodeToString() }.orEmpty())
+            } finally {
+                connection.disconnect()
+            }
+        } catch (_: IOException) {
+            FailureReason.NO_NETWORK
+        }
+    }
+}
+
 /**
  * Un seul appel, sans bibliothèque.
  * Ni la clé ni la dictée ne sont écrits dans les journaux.

@@ -12,26 +12,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,16 +31,12 @@ import app.kotokoto.R
 import app.kotokoto.core.dictation.Route
 import app.kotokoto.ui.BottomBar
 import app.kotokoto.ui.Card
-import app.kotokoto.ui.DangerButton
 import app.kotokoto.ui.Kotokoto
-import app.kotokoto.ui.LabeledField
 import app.kotokoto.ui.Pastel
 import app.kotokoto.ui.PrimaryButton
 import app.kotokoto.ui.ScreenFrame
 import app.kotokoto.ui.ScreenHeader
-import app.kotokoto.ui.SecondaryButton
 import app.kotokoto.ui.SectionTitle
-import app.kotokoto.ui.TextLink
 import java.util.Locale
 
 /** Une situation de l'essai et ce qu'il reste à y faire. */
@@ -59,7 +47,7 @@ private data class Line(val kind: Kind, val all: List<Dictation>, val started: D
 }
 
 @Composable
-fun TrialHomeScreen(trial: Trial, onBack: () -> Unit, onRecord: (String) -> Unit, onResult: (String) -> Unit) {
+fun TrialHomeScreen(trial: Trial, onBack: () -> Unit, onRecord: (String) -> Unit, onResult: (String) -> Unit, onKey: () -> Unit) {
     val colors = Kotokoto.colors
     val dictations by trial.store.dictations.collectAsStateWithLifecycle()
     val lines = Kind.entries.map { kind ->
@@ -86,7 +74,7 @@ fun TrialHomeScreen(trial: Trial, onBack: () -> Unit, onRecord: (String) -> Unit
                     fontSize = 16.sp,
                     lineHeight = 23.sp,
                 )
-                KeyCard(trial)
+                KeyCard(trial, onKey)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionTitle(stringResource(R.string.trial_dictations))
                     Card {
@@ -156,64 +144,16 @@ private fun KindRow(line: Line, onClick: () -> Unit) {
     }
 }
 
+/** La clé se saisit dans les réglages : ici, on voit seulement si elle est là. */
 @Composable
-private fun KeyCard(trial: Trial) {
-    val colors = Kotokoto.colors
+private fun KeyCard(trial: Trial, onKey: () -> Unit) {
     val ending by trial.keyEnding.collectAsStateWithLifecycle()
-    var editing by remember { mutableStateOf(false) }
-    // Jamais gardée au-delà de l'écran : ni dans l'état de l'app, ni dans les journaux.
-    var typed by remember { mutableStateOf("") }
-    var refused by remember { mutableStateOf(false) }
-
-    fun close() {
-        editing = false
-        refused = false
-        typed = ""
-    }
-
-    fun save() {
-        if (trial.saveKey(typed)) close() else refused = true
-    }
-
     Card {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.trial_key), color = colors.text, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        ending?.let { stringResource(R.string.trial_key_saved, it) } ?: stringResource(R.string.trial_key_missing),
-                        color = colors.textSecondary,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                    )
-                }
-                if (!editing) {
-                    TextLink(stringResource(if (ending == null) R.string.trial_key_add else R.string.trial_key_change), { editing = true })
-                }
-            }
-            if (editing) {
-                LabeledField(
-                    stringResource(R.string.trial_key),
-                    typed,
-                    {
-                        typed = it
-                        refused = false
-                    },
-                    error = if (refused) stringResource(R.string.trial_key_invalid) else null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { save() }),
-                    visualTransformation = PasswordVisualTransformation(),
-                )
-                PrimaryButton(stringResource(R.string.save), ::save)
-                SecondaryButton(stringResource(R.string.undo), ::close)
-                if (ending != null) {
-                    DangerButton(stringResource(R.string.trial_key_delete)) {
-                        trial.deleteKey()
-                        close()
-                    }
-                }
-            }
-        }
+        KeyLine(
+            ending?.let { stringResource(R.string.key_saved, it) } ?: stringResource(R.string.trial_key_missing),
+            stringResource(if (ending == null) R.string.trial_key_add else R.string.key_change),
+            onKey,
+        )
     }
 }
 

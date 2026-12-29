@@ -9,6 +9,14 @@
     <string name="write_recipe">Écrire une recette</string>
     <string name="recipe_from">Recette de %1$s</string>
 
+    <!-- Menu et réglages -->
+    <string name="menu">Menu</string>
+    <string name="settings">Réglages</string>
+    <string name="theme">Thème</string>
+    <string name="theme_system">Comme le téléphone</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+
     <!-- Commun -->
     <string name="back">Retour</string>
     <string name="undo">Annuler</string>

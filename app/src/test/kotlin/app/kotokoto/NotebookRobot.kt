@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -59,6 +60,20 @@ class NotebookRobot(private val compose: AppRule) {
         compose.waitForIdle()
     }
 
+    fun opensMenu() {
+        seesIcon("Menu")
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.waitForIdle()
+    }
+
+    /** Depuis un carnet vide, une fois lu. */
+    fun opensSettings() {
+        sees("Votre carnet vous attend")
+        opensMenu()
+        taps("Réglages")
+        sees("Thème")
+    }
+
     fun fills(field: String, text: String) {
         val matcher = hasContentDescription(field) and hasSetTextAction()
         compose.waitUntilExactlyOneExists(matcher, WAIT)
@@ -77,8 +92,11 @@ class NotebookRobot(private val compose: AppRule) {
         compose.waitForIdle()
     }
 
-    fun capturesList(name: String) {
-        val list = compose.onAllNodes(isSelectable()).fetchSemanticsNodes().first().root as ViewRootForTest
+    fun capturesList(name: String) = capturesWindowOf(isSelectable(), name)
+
+    /** Un menu ou une liste s'ouvre dans sa propre fenêtre, absente de la capture de l'écran. */
+    fun capturesWindowOf(content: SemanticsMatcher, name: String) {
+        val list = compose.onAllNodes(content).fetchSemanticsNodes().first().root as ViewRootForTest
         captureView(name, list.view.rootView)
     }
 

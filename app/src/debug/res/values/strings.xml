@@ -5,13 +5,42 @@
     <string name="trial_intro_done">Les 10 dictées sont faites, merci. Le bilan est en bas de la page.</string>
     <string name="trial_privacy">Pour cet essai, l’enregistrement de votre voix et sa transcription partent chez Google (Gemini), qui met la recette en forme. Le reste de votre carnet reste sur ce téléphone.</string>
 
-    <string name="trial_key">Clé Gemini</string>
     <string name="trial_key_missing">À saisir pour comparer les réponses</string>
-    <string name="trial_key_saved">Enregistrée, se termine par %1$s</string>
-    <string name="trial_key_change">Changer</string>
     <string name="trial_key_add">Saisir</string>
-    <string name="trial_key_invalid">Cette clé semble incomplète. Copiez-la en entier depuis Google AI Studio.</string>
-    <string name="trial_key_delete">Effacer la clé</string>
+
+    <string name="dictation">Dictée</string>
+    <string name="key">Clé Gemini</string>
+    <string name="key_why">Avec une clé Gemini, gratuite, vous pouvez dicter vos recettes.</string>
+    <string name="key_hint">Collez votre clé ici</string>
+    <string name="key_save">Enregistrer la clé</string>
+    <string name="key_checking">Vérification…</string>
+    <string name="key_incomplete">Cette clé semble incomplète. Copiez-la en entier depuis Google AI Studio.</string>
+    <string name="key_refused">Google n’accepte pas cette clé. Vérifiez-la dans Google AI Studio, puis collez-la de nouveau.</string>
+    <string name="key_stays">Votre clé reste sur ce téléphone. Elle n’est ni exportée, ni sauvegardée.</string>
+    <string name="key_saved">Enregistrée, se termine par %1$s</string>
+    <string name="key_change">Changer</string>
+    <string name="key_unchecked">Google n’a pas pu vérifier la clé pour l’instant. Elle est gardée, et servira à votre prochaine dictée.</string>
+    <string name="key_privacy">Vos dictées partent chez Google, qui les met en forme. Le reste de votre carnet reste sur ce téléphone.</string>
+    <string name="key_delete">Supprimer la clé</string>
+    <string name="key_delete_title">Supprimer la clé ?</string>
+    <string name="key_delete_text">Elle sera effacée de ce téléphone. Pour dicter à nouveau, il faudra la coller une autre fois. Vos recettes et vos dictées sont gardées.</string>
+    <string name="key_keep">Garder la clé</string>
+    <string name="key_delete_confirm">Supprimer</string>
+    <string name="key_tutorial_link">Comment obtenir une clé ?</string>
+    <string name="key_tutorial">Obtenir une clé Gemini</string>
+    <string name="key_tutorial_intro">La clé relie votre app à Gemini, l’IA de Google. Elle est gratuite, avec un nombre de dictées limité par jour.</string>
+    <string-array name="key_tutorial_steps">
+        <item>Touchez « Ouvrir Google AI Studio », puis connectez-vous avec votre compte Google.</item>
+        <item>Acceptez les conditions. Le service est réservé aux adultes.</item>
+        <item>Copiez la clé proposée. S’il n’y en a pas, touchez « Create API key ». N’ajoutez pas de moyen de paiement.</item>
+        <item>Revenez dans Kotokoto et collez la clé dans les réglages.</item>
+    </string-array>
+    <string name="key_secret">Gardez votre clé pour vous.</string>
+    <string name="key_secret_text">Elle fonctionne comme un mot de passe : ne l’envoyez à personne.</string>
+    <string name="key_open_studio">Ouvrir Google AI Studio</string>
+    <string name="key_paste">Coller ma clé</string>
+    <string name="key_no_browser">Aucun navigateur ne s’est ouvert. Dans le vôtre, allez sur %1$s.</string>
+    <string name="key_address" translatable="false">https://aistudio.google.com/apikey</string>
 
     <string name="trial_dictations">Vos dictées</string>
     <string name="kind_plain">Sans interruption</string>
@@ -66,8 +95,8 @@
     <string name="result_no_words">Aucun mot reconnu. Votre enregistrement est gardé : réessayez, ou recommencez plus près du micro.</string>
     <string name="result_speech_failed">La transcription n’a pas abouti (%1$s). Votre enregistrement est gardé, vous pouvez réessayer.</string>
     <string name="result_speech_unsupported">Ce téléphone ne propose pas encore la transcription en français. Votre enregistrement est gardé.</string>
-    <string name="fail_no_key">Saisissez votre clé Gemini dans « Essai de dictée », puis réessayez. Votre dictée est gardée.</string>
-    <string name="fail_key">Google n’accepte pas cette clé. Vérifiez-la dans Google AI Studio ou changez-la dans « Essai de dictée », puis réessayez.</string>
+    <string name="fail_no_key">Saisissez votre clé Gemini dans les réglages, puis réessayez. Votre dictée est gardée.</string>
+    <string name="fail_key">Google n’accepte pas cette clé. Vérifiez-la dans Google AI Studio ou changez-la dans les réglages, puis réessayez.</string>
     <string name="fail_daily_limit">Le nombre de demandes gratuites du jour est atteint. Votre dictée est gardée, réessayez demain matin.</string>
     <string name="fail_no_recipe">Gemini n’a pas trouvé de recette dans cette dictée. Votre enregistrement est gardé, vous pouvez réessayer.</string>
     <string name="fail_busy">Gemini est très demandé. Réessayez dans une minute.</string>

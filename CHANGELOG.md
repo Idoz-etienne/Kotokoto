@@ -1,5 +1,11 @@
 # Historique
 
+## 0.6.0
+
+- Menu sur l'accueil, qui mène aux réglages.
+- Thème : comme le téléphone, clair ou sombre.
+- App de test seulement : la clé Gemini se saisit dans les réglages. Google la vérifie avant qu'elle soit gardée, et un guide montre comment l'obtenir.
+
 ## 0.5.0
 
 - Catégories : « Apéritif » arrive en premier, « Goûter » disparaît. Une recette encore classée en Goûter reste dans le carnet, sans catégorie.

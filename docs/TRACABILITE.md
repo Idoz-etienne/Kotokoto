@@ -11,8 +11,11 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US-05 | Confirmation, suppression, correction en attente ignorée | `NotebookTest` |
 | US-06 | Pause, reprise, passage en arrière-plan, limite de 10 minutes, clé, voix et transcription, échecs, avis et bilan | `TrialTest`, `TrialPartsTest`, `GeminiMessagesTest` |
 | US-06 | L'app publiée ne demande ni micro ni réseau | étape de la CI |
+| US-13 | Thème comme le téléphone, clair ou sombre, choix gardé | `SettingsTest` |
+| US-14 | App de test : clé vérifiée, gardée, masquée, changée, supprimée, guide pour l'obtenir | `KeySettingsTest`, `TrialPartsTest`, `GeminiMessagesTest` |
 | US-23 | Liste des unités et noms complets, unité présélectionnée, unités liées, habitudes du carnet, choix à la main conservé, quantité en mots, autre unité, anciennes unités gardées, pluriel | `IngredientFormTest`, `UnitSuggestionsTest`, `RecipeTextTest` |
 | US-24 | Ordre des catégories, Apéritif, anciennes recettes, saisies et dictées en Goûter gardées sans catégorie | `NotebookTest`, `RecipeRepositoryTest`, `RecipeDraftTest`, `TrialStoreTest` |
+| US-25 | Menu de l'accueil, seulement les entrées qui existent | `SettingsTest` |
 
 ## Non couvert par les tests
 
@@ -20,5 +23,7 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 
 - US-01 : installation par-dessus une version précédente, recettes conservées.
 - US-02 : confort du déplacement au doigt et de la saisie avec le clavier Samsung.
+- US-13 : écran de démarrage, qui suit toujours le téléphone, et lisibilité de la barre d'état.
+- US-14 : vraie vérification d'une clé par Google, chiffrement par le téléphone, ouverture du navigateur.
 - US-23 : place de la liste des unités à l'écran quand le clavier Samsung est ouvert.
 - US-06 : vrai micro, vraie transcription, compression du son, chiffrement de la clé, vraies réponses de Gemini, appel entrant. Les tests utilisent des faux pour ces six points.

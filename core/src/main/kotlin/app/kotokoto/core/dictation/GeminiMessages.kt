@@ -40,7 +40,8 @@ enum class FailureReason { KEY_REFUSED, DAILY_LIMIT, BUSY, NO_NETWORK, DECLINED,
 object GeminiMessages {
 
     private const val MODEL = "gemini-3.8-flash"
-    const val URL = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
+    const val MODEL_URL = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL"
+    const val URL = "$MODEL_URL:generateContent"
 
     /** Seule la dictée part chez Google, jamais le reste du carnet. */
     fun request(input: DictationInput): String = buildJsonObject {
@@ -111,6 +112,9 @@ object GeminiMessages {
             .map { it.jsonObject }
             .filter { it["thought"]?.jsonPrimitive?.booleanOrNull != true }
             .joinToString("") { it["text"]?.jsonPrimitive?.contentOrNull.orEmpty() }
+
+    /** La réponse à la vérification d'une clé : `null` si elle est acceptée. */
+    fun readCheck(status: Int, body: String): FailureReason? = if (status == 200) null else reasonFor(status, body)
 
     private fun reasonFor(status: Int, body: String): FailureReason = when {
         // Une clé inconnue de Google revient en 400, pas en 401.

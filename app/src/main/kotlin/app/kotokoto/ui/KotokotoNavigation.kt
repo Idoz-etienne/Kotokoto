@@ -18,12 +18,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.kotokoto.KotokotoApp
+import app.kotokoto.trial.DictationSettings
 import app.kotokoto.trial.TrialEntry
 import app.kotokoto.trial.trialScreens
 
 private object Route {
     const val HOME = "home"
     const val NEW = "new"
+    const val SETTINGS = "settings"
     const val RECIPE = "recipe/{id}"
     const val EDIT = "edit/{id}"
     fun recipe(id: String) = "recipe/$id"
@@ -40,8 +42,13 @@ fun KotokotoNavigation(app: KotokotoApp) {
                 recipes,
                 onOpen = { nav.open(Route.recipe(it)) },
                 onWrite = { nav.open(Route.NEW) },
+                onSettings = { nav.open(Route.SETTINGS) },
                 extraAction = { TrialEntry { nav.open(it) } },
             )
+        }
+        composable(Route.SETTINGS) {
+            val theme by app.settings.theme.collectAsStateWithLifecycle()
+            SettingsScreen(theme, app.settings::setTheme, onBack = { nav.back() }) { DictationSettings(app) { nav.open(it) } }
         }
         composable(Route.RECIPE) { entry ->
             val id = entry.arguments?.getString("id").orEmpty()
@@ -49,7 +56,7 @@ fun KotokotoNavigation(app: KotokotoApp) {
             recipe?.let { RecipeScreen(it, onBack = { nav.back() }, onEdit = { nav.open(Route.edit(id)) }) }
         }
         composable(Route.NEW) { Editor(app, nav, recipeId = null) }
-        trialScreens(app, nav, onOpen = { nav.open(it) }, onBack = { nav.back() })
+        trialScreens(app, nav, Route.SETTINGS, onOpen = { nav.open(it) }, onBack = { nav.back() })
         composable(Route.EDIT) { entry -> Editor(app, nav, entry.arguments?.getString("id").orEmpty()) }
     }
 }
