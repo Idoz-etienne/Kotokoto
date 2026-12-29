@@ -53,9 +53,8 @@ import app.kotokoto.core.RecipeText
 fun HomeScreen(
     recipes: List<Recipe>?,
     onOpen: (String) -> Unit,
-    onWrite: () -> Unit,
     onSettings: () -> Unit,
-    extraAction: @Composable () -> Unit = {},
+    actions: @Composable () -> Unit,
 ) {
     // Gardé ici : le menu reste ouvert quand le carnet finit de se lire.
     val menu = remember { mutableStateOf(false) }
@@ -75,10 +74,7 @@ fun HomeScreen(
                 items(recipes, key = { it.id }) { RecipeCard(it) { onOpen(it.id) } }
             }
         }
-        BottomBar {
-            PrimaryButton(stringResource(R.string.write_recipe), onWrite)
-            extraAction()
-        }
+        BottomBar { actions() }
     }
 }
 

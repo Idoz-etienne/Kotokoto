@@ -47,7 +47,6 @@ class KeySettingsTest {
                     override fun start(file: File, onStop: () -> Unit) = false
                     override fun stop() = Unit
                 },
-                { _, _ -> Transcript.Unsupported },
                 { error("aucune dictée ici") },
                 { _, _ -> GeminiAnswer.Failure(FailureReason.OTHER) },
                 { google },

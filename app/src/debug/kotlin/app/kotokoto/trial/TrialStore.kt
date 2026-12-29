@@ -3,7 +3,6 @@ package app.kotokoto.trial
 import android.util.AtomicFile
 import app.kotokoto.core.dictation.DraftRecipe
 import app.kotokoto.core.dictation.FailureReason
-import app.kotokoto.core.dictation.Route
 import java.io.File
 import java.time.Clock
 import java.util.UUID
@@ -27,13 +26,17 @@ enum class Kind(val target: Int) {
 @Serializable
 data class Review(val rightIngredients: Int, val invented: Boolean, val lost: Boolean, val minutes: Int)
 
-/** La réponse obtenue par un chemin pour une dictée. Sans recette ni échec, elle est en route ou à demander. */
+/** La réponse de Gemini. */
 @Serializable
-data class RouteResult(
+data class VoiceResult(
     val recipe: DraftRecipe? = null,
     val failure: FailureReason? = null,
     val review: Review? = null,
 )
+
+/** La 0.6.0 gardait aussi une réponse « TEXT », tirée de la transcription : elle est ignorée. */
+@Serializable
+data class Answers(@SerialName("VOICE") val voice: VoiceResult? = null)
 
 @Serializable
 data class Dictation(
@@ -42,15 +45,10 @@ data class Dictation(
     val createdAt: Long,
     /** « Terminer » a été touché : on ne peut plus rien ajouter à l'enregistrement. */
     val finished: Boolean = false,
-    val text: String? = null,
-    /** Le téléphone n'a pas su transcrire : c'est un résultat de l'essai, pas un avis qui manque. */
-    val notTranscribed: Boolean = false,
-    // Nouveau nom : les réponses de Claude, notées par la 0.3.0 de test, sont ignorées sans perdre la dictée.
-    @SerialName("answers") val results: Map<Route, RouteResult> = emptyMap(),
+    val answers: Answers = Answers(),
 ) {
-    /** Faite quand un avis est donné sur chaque chemin possible. */
-    val reviewed: Boolean
-        get() = Route.entries.all { results[it]?.review != null || (it == Route.TEXT && notTranscribed) }
+    /** Vide tant que la réponse est en route ou à demander. */
+    val result: VoiceResult? get() = answers.voice
 }
 
 /**
@@ -70,9 +68,9 @@ class TrialStore(private val root: File, private val clock: Clock) {
     @Synchronized
     fun update(id: String, change: (Dictation) -> Dictation): Dictation? = get(id)?.let(change)?.also { save(it) }
 
-    fun audio(id: String): File = File(folder(id), "audio.pcm")
+    fun setResult(id: String, result: VoiceResult?) = update(id) { it.copy(answers = Answers(result)) }
 
-    fun wav(id: String): File = File(folder(id), "audio.wav")
+    fun audio(id: String): File = File(folder(id), "audio.pcm")
 
     @Synchronized
     private fun save(dictation: Dictation) {
@@ -109,11 +107,11 @@ class TrialStore(private val root: File, private val clock: Clock) {
     }
 }
 
-/** Le bilan d'un chemin, à comparer aux seuils de l'essai. */
+/** Le bilan de l'essai, à comparer aux seuils de l'essai. */
 data class Summary(val reviews: Int, val rightOutOfTen: Double, val invented: Int, val lost: Int, val minutes: Double)
 
-fun List<Dictation>.summary(route: Route): Summary? {
-    val rated = mapNotNull { it.results[route] }.filter { it.review != null && it.recipe != null }
+fun List<Dictation>.summary(): Summary? {
+    val rated = mapNotNull { it.result }.filter { it.review != null && it.recipe != null }
     if (rated.isEmpty()) return null
     val scores = rated.mapNotNull { result ->
         val total = result.recipe!!.ingredients.size

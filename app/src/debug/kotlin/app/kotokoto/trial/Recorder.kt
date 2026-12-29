@@ -17,7 +17,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.concurrent.thread
 
-/** Son brut : 16 bits, un canal, 16 kHz. C'est ce que la transcription attend. */
+/** Son brut : 16 bits, un canal, 16 kHz. Assez pour une voix, sans peser trop lourd. */
 object Pcm {
     const val RATE = 16_000
     const val BYTES_PER_SECOND = RATE * 2

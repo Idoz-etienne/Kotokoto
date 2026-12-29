@@ -4,7 +4,7 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
-import app.kotokoto.core.dictation.DictationInput
+import app.kotokoto.core.dictation.Voice
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -16,11 +16,11 @@ import java.io.InputStream
 class VoicePacker(private val folder: File) {
 
     /** Le format compressé d'abord, ou le WAV si le téléphone n'arrive pas à compresser. */
-    fun pack(pcm: File): DictationInput.Voice {
+    fun pack(pcm: File): Voice {
         val file = File.createTempFile("voix", null, folder)
         return try {
             compress(pcm, file)
-            DictationInput.Voice(file.readBytes(), "audio/m4a")
+            Voice(file.readBytes(), "audio/m4a")
         } catch (_: IOException) {
             wav(pcm, file)
         } catch (_: IllegalStateException) {
@@ -32,9 +32,9 @@ class VoicePacker(private val folder: File) {
         }
     }
 
-    private fun wav(pcm: File, file: File): DictationInput.Voice {
+    private fun wav(pcm: File, file: File): Voice {
         Pcm.toWav(pcm, file)
-        return DictationInput.Voice(file.readBytes(), "audio/wav")
+        return Voice(file.readBytes(), "audio/wav")
     }
 
     private fun compress(pcm: File, target: File) {

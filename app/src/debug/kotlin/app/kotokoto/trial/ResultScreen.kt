@@ -15,15 +15,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -45,7 +42,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kotokoto.R
 import app.kotokoto.core.dictation.DraftRecipe
 import app.kotokoto.core.dictation.FailureReason
-import app.kotokoto.core.dictation.Route
 import app.kotokoto.ui.Card
 import app.kotokoto.ui.FieldShape
 import app.kotokoto.ui.Kotokoto
@@ -59,20 +55,13 @@ import app.kotokoto.ui.SectionTitle
 @Composable
 fun ResultScreen(trial: Trial, id: String, onBack: () -> Unit) {
     val dictations by trial.store.dictations.collectAsStateWithLifecycle()
-    val works by trial.work.collectAsStateWithLifecycle()
-    val dictation = dictations.firstOrNull { it.id == id } ?: return
     val running by trial.running.collectAsStateWithLifecycle()
-    val asking by trial.asking.collectAsStateWithLifecycle()
-    val keyEnding by trial.keyEnding.collectAsStateWithLifecycle()
-    val idle = id !in running
-    // Un onglet par chemin, puis ce que le téléphone a transcrit.
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    val route = Route.entries.getOrNull(tab)
-    val result = route?.let { dictation.results[it] }
-    val title = (result?.recipe ?: dictation.results.values.firstNotNullOfOrNull { it.recipe })?.title
+    val dictation = dictations.firstOrNull { it.id == id } ?: return
+    val result = dictation.result
+    val recipe = result?.recipe
 
     // Un traitement coupé par la fermeture de l'app reprend tout seul. Un échec attend « Réessayer ».
-    LaunchedEffect(id) { if (dictation.results.values.none { it.failure != null }) trial.process(id) }
+    LaunchedEffect(id) { if (result?.failure == null) trial.process(id) }
 
     ScreenFrame {
         Column(
@@ -80,50 +69,25 @@ fun ResultScreen(trial: Trial, id: String, onBack: () -> Unit) {
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
         ) {
-            ScreenHeader(title ?: stringResource(dictation.kind.title), onBack)
+            ScreenHeader(recipe?.title ?: stringResource(dictation.kind.title), onBack)
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Segments(Route.entries.map { stringResource(it.label) } + stringResource(R.string.result_text), tab) { tab = it }
-                val text = dictation.text
-                // La voix part dès « Terminer » : pas de message d'échec pendant ce court instant.
-                val voiceLeaving = route == Route.VOICE && result == null && !idle && keyEnding != null
                 when {
-                    result?.recipe != null -> key(route) { Draft(result.recipe) }
-                    voiceLeaving || (route != null && (id to route) in asking) -> Waiting(
-                        stringResource(if (route == Route.VOICE) R.string.result_listening else R.string.result_formatting),
-                        retry = false,
-                    ) {}
-                    route != Route.VOICE && text == null -> Waiting(speechMessage(works[id]), retry = idle) { trial.process(id) }
-                    route == null -> Card {
-                        SelectionContainer {
-                            Text(text.orEmpty(), Modifier.padding(16.dp), color = Kotokoto.colors.text, fontSize = 16.sp, lineHeight = 24.sp)
+                    recipe != null -> {
+                        Draft(recipe)
+                        ReviewForm(recipe.ingredients.size, result.review) { review ->
+                            trial.review(id, review)
+                            onBack()
                         }
                     }
-                    else -> Waiting(stringResource(failureText(result?.failure)), retry = idle) { trial.process(id) }
-                }
-                if (route != null && result?.recipe != null) {
-                    key(route) {
-                        ReviewForm(route, result.recipe.ingredients.size, result.review) { review ->
-                            trial.review(id, route, review)
-                            // L'autre chemin s'ouvre s'il attend un avis, ou s'il faut réessayer.
-                            val next = Route.entries.firstOrNull {
-                                it != route && dictation.results[it]?.review == null && !(it == Route.TEXT && dictation.notTranscribed)
-                            }
-                            if (next != null) tab = next.ordinal else onBack()
-                        }
+                    id in running -> Message(stringResource(R.string.result_listening))
+                    else -> {
+                        Message(stringResource(failureText(result?.failure)))
+                        SecondaryButton(stringResource(R.string.result_retry), { trial.process(id) })
                     }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun speechMessage(work: Work?): String = when (work) {
-    Work.Downloading -> stringResource(R.string.result_downloading)
-    Work.NoWords -> stringResource(R.string.result_no_words)
-    Work.Unsupported -> stringResource(R.string.result_speech_unsupported)
-    is Work.SpeechFailed -> stringResource(R.string.result_speech_failed, work.detail)
-    else -> stringResource(R.string.result_transcribing)
 }
 
 private fun failureText(reason: FailureReason?): Int = when (reason) {
@@ -139,9 +103,8 @@ private fun failureText(reason: FailureReason?): Int = when (reason) {
 }
 
 @Composable
-private fun Waiting(text: String, retry: Boolean, onRetry: () -> Unit) {
+private fun Message(text: String) {
     Text(text, color = Kotokoto.colors.textSecondary, fontSize = 16.sp, lineHeight = 23.sp)
-    if (retry) SecondaryButton(stringResource(R.string.result_retry), onRetry)
 }
 
 @Composable
@@ -240,7 +203,7 @@ private fun Others(recipe: DraftRecipe) {
 }
 
 @Composable
-private fun ReviewForm(route: Route, ingredients: Int, saved: Review?, onSave: (Review) -> Unit) {
+private fun ReviewForm(ingredients: Int, saved: Review?, onSave: (Review) -> Unit) {
     val colors = Kotokoto.colors
     var right by rememberSaveable { mutableStateOf(saved?.rightIngredients?.toString().orEmpty()) }
     var invented by rememberSaveable { mutableStateOf(saved?.invented) }
@@ -250,7 +213,7 @@ private fun ReviewForm(route: Route, ingredients: Int, saved: Review?, onSave: (
     val number = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle(stringResource(R.string.review_title, stringResource(route.label)))
+        SectionTitle(stringResource(R.string.review_title))
         LabeledField(
             stringResource(R.string.review_right, ingredients),
             right,

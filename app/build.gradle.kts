@@ -19,8 +19,8 @@ android {
         applicationId = "app.kotokoto"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.6.0"
+        versionCode = 8
+        versionName = "0.7.0"
     }
 
     signingConfigs {
@@ -89,9 +89,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
-
-    // Essai de dictée : dans l'app de test seulement.
-    debugImplementation(libs.mlkit.speech)
 
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.junit)

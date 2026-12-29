@@ -1,6 +1,6 @@
 package app.kotokoto.trial
 
-import app.kotokoto.core.dictation.DictationInput
+import app.kotokoto.core.dictation.Voice
 import app.kotokoto.core.dictation.FailureReason
 import app.kotokoto.core.dictation.GeminiAnswer
 import app.kotokoto.core.dictation.GeminiMessages
@@ -11,7 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 fun interface GeminiClient {
-    suspend fun format(key: String, input: DictationInput): GeminiAnswer
+    suspend fun format(key: String, voice: Voice): GeminiAnswer
 }
 
 fun interface KeyChecker {
@@ -48,7 +48,7 @@ class HttpKeyChecker(private val url: String = GeminiMessages.MODEL_URL) : KeyCh
  */
 class HttpGeminiClient(private val url: String = GeminiMessages.URL) : GeminiClient {
 
-    override suspend fun format(key: String, input: DictationInput): GeminiAnswer = withContext(Dispatchers.IO) {
+    override suspend fun format(key: String, voice: Voice): GeminiAnswer = withContext(Dispatchers.IO) {
         try {
             val connection = URL(url).openConnection() as HttpURLConnection
             try {
@@ -59,7 +59,7 @@ class HttpGeminiClient(private val url: String = GeminiMessages.URL) : GeminiCli
                 connection.doOutput = true
                 connection.setRequestProperty("content-type", "application/json")
                 connection.setRequestProperty("x-goog-api-key", key)
-                val body = GeminiMessages.request(input).toByteArray()
+                val body = GeminiMessages.request(voice).toByteArray()
                 connection.setFixedLengthStreamingMode(body.size)
                 connection.outputStream.use { it.write(body) }
                 val status = connection.responseCode
