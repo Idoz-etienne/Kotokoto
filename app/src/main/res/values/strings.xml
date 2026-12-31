@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kotokoto</string>
+    <!-- Le nom sous l'icône. L'app de test a le sien, pour ne pas les confondre. -->
+    <string name="launcher_name">Kotokoto</string>
     <string name="app_subtitle">Les recettes de famille</string>
 
     <!-- Carnet -->

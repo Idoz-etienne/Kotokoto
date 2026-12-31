@@ -5,7 +5,7 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US | Ce qui est vérifié | Tests |
 | --- | --- | --- |
 | US-01 | Thème du téléphone, recettes conservées à la fermeture | `HomeScreenTest`, `RecipeRepositoryTest`, `NotebookTest` |
-| US-02 | Titre seul, tous les champs, titre manquant, ordre des lignes, question en quittant, saisie conservée, clavier fermé en touchant à côté, saisie en cours juste au-dessus du clavier, ligne validée en touchant à côté | `SearchTest`, `KeyboardTest`, `NotebookTest`, `RecipeTest`, `AutoSaveTest` |
+| US-02 | Titre seul, tous les champs, titre manquant, ordre des lignes, question en quittant, saisie conservée, clavier fermé en touchant à côté, saisie en cours juste au-dessus du clavier, ligne validée en touchant à côté, « Suivant » ajoute une ligne | `SearchTest`, `KeyboardTest`, `NotebookTest`, `RecipeTest`, `AutoSaveTest` |
 | US-03 | Carnet vide, tri, résumé, lecture, champs vides cachés, textes des ingrédients et des durées | `NotebookTest`, `HomeScreenTest`, `RecipeTest`, `RecipeTextTest` |
 | US-04 | Enregistrement automatique, texte enregistré en quittant son champ, en rangeant le clavier ou en quittant l'app, « Annuler » 5 secondes, retour immédiat, titre effacé | `NotebookTest`, `KeyboardTest`, `AutoSaveTest` |
 | US-05 | Confirmation, suppression, correction en attente ignorée | `NotebookTest` |

@@ -11,12 +11,14 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import app.kotokoto.NotebookRobot.Companion.tartiflette
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -149,5 +151,58 @@ class KeyboardTest {
         compose.onNodeWithText("Étapes").performScrollTo().performTouchInput { click() }
         compose.onNode(field("Étape 1")).assertDoesNotExist()
         compose.onNode(hasContentDescription("Déplacer", substring = true)).assertDoesNotExist()
+    }
+
+    private fun next(name: String) {
+        compose.onNode(field(name)).performImeAction()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `US-23 Suivant passe a la quantite puis ajoute un ingredient`() = with(person) {
+        taps("Écrire une recette")
+        fills("Titre", "Crêpes")
+        scrollsAndTaps("Ajouter un ingrédient")
+        keyboard(open = true)
+        fills("Ingrédient", "Farine")
+        next("Ingrédient")
+        compose.onNode(field("Quantité")).assertIsFocused()
+        fills("Quantité", "250")
+        next("Quantité")
+        compose.onNode(field("Ingrédient")).assertIsFocused()
+        sitsJustAboveKeyboard(field("Ingrédient"), field("Quantité"), hasText("Ajouter un ingrédient"))
+        fills("Ingrédient", "Lait")
+        keyboard(open = false)
+        taps("Enregistrer")
+        sees("Modifier")
+        assertEquals(listOf("Farine", "Lait"), recipes().single().ingredients.map { it.name })
+    }
+
+    @Test
+    fun `US-23 Suivant passe par l unite a ecrire`() = with(person) {
+        taps("Écrire une recette")
+        scrollsAndTaps("Ajouter un ingrédient")
+        fills("Ingrédient", "Riz")
+        choosesUnit("Aucune unité", "Autre unité")
+        next("Quantité")
+        compose.onNode(field("Votre unité")).assertIsFocused()
+        fills("Votre unité", "bol")
+        next("Votre unité")
+        compose.onNode(field("Ingrédient")).assertIsFocused()
+        sees("Bol de Riz")
+    }
+
+    @Test
+    fun `US-02 Suivant ajoute une etape, sauf si celle en cours est vide`() = with(person) {
+        taps("Écrire une recette")
+        scrollsAndTaps("Ajouter une étape")
+        keyboard(open = true)
+        fills("Étape 1", "Mélanger")
+        next("Étape 1")
+        compose.onNode(field("Étape 2")).assertIsFocused()
+        sees("1. Mélanger")
+        next("Étape 2")
+        compose.onNode(field("Étape 2")).assertIsFocused()
+        compose.onNode(field("Étape 3")).assertDoesNotExist()
     }
 }

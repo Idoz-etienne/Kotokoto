@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="launcher_name">Kotokoto test</string>
     <string name="dictate">Dicter une recette</string>
     <string name="dictate_unavailable">Indisponible sans clé</string>
     <string name="dictate_needs_key">Dicter demande une clé</string>
