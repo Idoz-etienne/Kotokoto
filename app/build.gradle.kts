@@ -19,7 +19,7 @@ android {
         applicationId = "app.kotokoto"
         minSdk = 26
         targetSdk = 37
-        versionCode = 13
+        versionCode = 14
         versionName = "0.11.0"
     }
 

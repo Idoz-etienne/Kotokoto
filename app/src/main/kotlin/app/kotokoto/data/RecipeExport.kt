@@ -51,6 +51,15 @@ class RecipeExport(private val context: Context, private val recipes: RecipeRepo
 
     suspend fun sendRecipe(recipe: Recipe): Intent? = send(RecipeFile.name(recipe), listOf(recipe), recipe)
 
+    /** Le choix de l'app qui recevra la recette en toutes lettres, sans fichier : WhatsApp ignore le texte joint à un fichier. */
+    fun sendText(recipe: Recipe): Intent {
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, recipe.title)
+            .putExtra(Intent.EXTRA_TEXT, message(recipe))
+        return Intent.createChooser(send, null)
+    }
+
     /** La recette en toutes lettres : elle se lit aussi sans Kotokoto. Une rubrique vide n'y figure pas. */
     private fun message(recipe: Recipe): String {
         fun title(id: Int) = context.getString(id)

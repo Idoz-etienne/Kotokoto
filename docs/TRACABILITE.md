@@ -14,14 +14,14 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US-07 | Titre, ingrédient ou auteur, accents, majuscules et pluriel ignorés, raison affichée, aucun résultat, recherche gardée au retour | `RecipeSearchTest`, `SearchTest` |
 | US-08 | Catégories du carnet seulement, seules ou avec un mot, catégorie devenue vide | `RecipeSearchTest`, `SearchTest` |
 | US-09 | Écran allumé sur une recette, et seulement là | `SearchTest` |
-| US-10 | Contenu et nom du fichier, enregistrement, échec d'écriture, abandon, envoi du carnet ou d'une recette, carnet vide | `RecipeFileTest`, `ExportTest` |
+| US-10 | Contenu et nom du fichier, enregistrement, échec d'écriture, abandon, envoi du carnet, envoi d'une recette en texte ou en fichier, carnet vide | `RecipeFileTest`, `ExportTest` |
 | US-11 | Aperçu, recettes nouvelles, connues et différentes, rien d'écrasé, même fichier importé deux fois, fichier illisible, trop récent ou disparu | `RecipeFileTest`, `RecipeImportTest`, `ImportTest` |
 | US-12 | Android sauvegarde le carnet et les réglages, rien d'autre | `ExportTest` |
 | US-13 | Thème comme le téléphone, clair ou sombre, choix gardé | `SettingsTest` |
 | US-14 | App de test : clé vérifiée, gardée, masquée, changée, supprimée après « Changer », guide pour l'obtenir, dictée grisée sans clé | `KeySettingsTest`, `TrialTest`, `TrialPartsTest`, `GeminiMessagesTest` |
 | US-23 | Liste des unités et noms complets, unité présélectionnée, unités liées, habitudes du carnet, choix à la main conservé, quantité en mots, autre unité, anciennes unités gardées, pluriel | `IngredientFormTest`, `UnitSuggestionsTest`, `RecipeTextTest` |
 | US-24 | Ordre des catégories, Apéritif, anciennes recettes, saisies et dictées en Goûter gardées sans catégorie | `NotebookTest`, `RecipeRepositoryTest`, `RecipeDraftTest`, `TrialStoreTest` |
-| US-25 | Réglages en un appui depuis l'accueil, avec l'export et l'import ; une page remplace l'autre sans effet | `SettingsTest` |
+| US-25 | Réglages en un appui depuis l'accueil, avec l'export et l'import ; une page remplace l'autre sans effet, geste retour d'Android compris | `SettingsTest` |
 
 ## Non couvert par les tests
 
