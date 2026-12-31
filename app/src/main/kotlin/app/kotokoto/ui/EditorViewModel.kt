@@ -9,6 +9,7 @@ import app.kotokoto.core.Recipe
 import app.kotokoto.core.RecipeDraft
 import app.kotokoto.core.Step
 import app.kotokoto.core.UnitSuggestions
+import app.kotokoto.core.dictation.ReviewedDraft
 import app.kotokoto.core.moved
 import app.kotokoto.data.RecipeRepository
 import java.util.UUID
@@ -22,6 +23,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Une recette dictée à relire. Le brouillon est gardé à part tant que la personne n'a pas décidé. */
+interface RecipeReview {
+    val start: ReviewedDraft
+
+    fun keep(draft: ReviewedDraft)
+
+    /** La recette est dans le carnet, ou la personne n'en veut plus : le brouillon et la dictée s'effacent. */
+    fun done()
+}
+
 data class EditorState(
     val recipe: Recipe,
     val isNew: Boolean,
@@ -32,11 +43,18 @@ data class EditorState(
     val units: UnitSuggestions = UnitSuggestions(emptyList()),
     /** Les ingrédients ajoutés ici dont personne n'a encore choisi l'unité : elle suit les suggestions. */
     val suggestedUnits: Set<String> = emptySet(),
+    /** La recette vient d'une dictée. */
+    val isReview: Boolean = false,
+    /** Les ingrédients dont la quantité n'a pas été dite. */
+    val toComplete: Set<String> = emptySet(),
     val canUndo: Boolean = false,
     val asking: Question? = null,
     /** La page a fini son travail : où aller ensuite. */
     val exit: Exit? = null,
-)
+) {
+    /** Une quantité écrite depuis n'est plus à compléter. */
+    fun isMissing(ingredient: Ingredient) = ingredient.id in toComplete && ingredient.quantity.isBlank()
+}
 
 enum class Question { QUIT, DELETE }
 
@@ -51,6 +69,7 @@ sealed interface Exit {
  *
  * - Nouvelle recette : rien n'entre dans le carnet avant « Enregistrer ». La saisie survit
  *   à la fermeture de l'app par Android.
+ * - Recette dictée : pareil, et chaque changement se garde dans le brouillon.
  * - Correction : chaque changement s'enregistre seul, « Annuler » reste proposé 5 secondes.
  *   Un texte s'enregistre quand la saisie quitte son champ.
  */
@@ -59,6 +78,7 @@ class EditorViewModel(
     private val appScope: CoroutineScope,
     private val savedState: SavedStateHandle,
     recipeId: String?,
+    private val review: RecipeReview? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(initialState(recipeId))
@@ -89,6 +109,16 @@ class EditorViewModel(
 
     private fun initialState(recipeId: String?): EditorState {
         if (recipeId != null) return EditorState(Recipe(recipeId, ""), isNew = false, loading = true)
+        if (review != null) {
+            val start = review.start
+            return EditorState(
+                start.recipe,
+                isNew = true,
+                suggestedUnits = start.suggestedUnits,
+                isReview = true,
+                toComplete = start.toComplete,
+            )
+        }
         val draft = savedState.get<String>(DRAFT)?.let { RecipeDraft.read(it) }
         return EditorState(
             draft ?: Recipe(newId(), ""),
@@ -105,11 +135,12 @@ class EditorViewModel(
             val missing = if (it.isNew) it.titleMissing && !recipe.hasTitle else !recipe.hasTitle
             it.copy(recipe = recipe, titleMissing = missing)
         }
-        if (_state.value.isNew) {
+        if (_state.value.isNew && review == null) {
             savedState[DRAFT] = RecipeDraft.write(_state.value.recipe)
         } else {
             pendingSave?.cancel()
-            if (!typed) pendingSave = viewModelScope.launch {
+            // Le brouillon d'une dictée se garde aussi pendant la frappe : rien ne s'affiche.
+            if (!typed || review != null) pendingSave = viewModelScope.launch {
                 delay(CHANGE_PAUSE_MS)
                 flush()
             }
@@ -163,7 +194,7 @@ class EditorViewModel(
 
     private fun keepSuggested(ids: Set<String>) {
         _state.update { it.copy(suggestedUnits = ids) }
-        if (_state.value.isNew) savedState[SUGGESTED_UNITS] = ArrayList(ids)
+        if (_state.value.isNew && review == null) savedState[SUGGESTED_UNITS] = ArrayList(ids)
     }
 
     fun change(step: Step) = edit(typed = true) { r -> r.copy(steps = r.steps.map { if (it.id == step.id) step else it }) }
@@ -185,8 +216,11 @@ class EditorViewModel(
             return
         }
         finished = true
+        pendingSave?.cancel()
         appScope.launch {
             repository.save(recipe)
+            // Après le carnet seulement : une coupure entre les deux ne perd rien.
+            review?.done()
             finish(Exit.Saved(recipe.id))
         }
     }
@@ -194,7 +228,7 @@ class EditorViewModel(
     fun back() {
         val current = _state.value
         when {
-            current.isNew && current.recipe.hasContent -> _state.update { it.copy(asking = Question.QUIT) }
+            current.isReview || current.isNew && current.recipe.hasContent -> _state.update { it.copy(asking = Question.QUIT) }
             else -> {
                 flush()
                 finish(Exit.Back)
@@ -202,7 +236,17 @@ class EditorViewModel(
         }
     }
 
-    fun discard() = finish(Exit.Back)
+    fun discard() {
+        pendingSave?.cancel()
+        review?.done()
+        finish(Exit.Back)
+    }
+
+    /** Le brouillon attend sur l'accueil. */
+    fun later() {
+        flush()
+        finish(Exit.Back)
+    }
 
     fun askDelete() = _state.update { it.copy(asking = Question.DELETE) }
 
@@ -222,6 +266,7 @@ class EditorViewModel(
     fun flush() {
         pendingSave?.cancel()
         if (finished) return
+        if (review != null) return _state.value.run { review.keep(ReviewedDraft(recipe, toComplete, suggestedUnits)) }
         val auto = autoSave ?: return
         val toSave = auto.commit(_state.value.recipe) ?: return
         appScope.launch { repository.save(toSave) }

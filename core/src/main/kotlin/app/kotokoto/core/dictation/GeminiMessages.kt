@@ -137,6 +137,7 @@ object GeminiMessages {
         - Si la personne se corrige (« 200 grammes, non, 250 »), garde seulement la correction.
         - Retire les hésitations et ce qui ne concerne pas la recette.
         - title : court, sans « recette de ». null si aucun plat n'est nommé.
+        - from : la personne de qui vient la recette, si c'est dit (« la recette de Mamie Jeanne » donne « Mamie Jeanne »), sinon null.
         - ingredients : name sans « de » ni quantité (« pommes de terre ») ; quantity en chiffres quand un nombre est dit (« 200 », « 1/2 ») ; unit abrégée (« g », « kg », « cl », « c. à soupe ») ou null (« 3 œufs »).
         - steps : une action ou un groupe d'actions qui vont ensemble, à l'infinitif, dans l'ordre où on cuisine, avec les durées et températures dites.
         - prep_minutes et cook_minutes : seulement les durées données pour toute la préparation ou toute la cuisson. Une cuisson au four unique et dite compte comme cook_minutes.
@@ -164,6 +165,7 @@ object GeminiMessages {
 
     private val SCHEMA = strictObject(
         "title" to nullable("string"),
+        "from" to nullable("string"),
         "category" to buildJsonObject {
             put("type", "string")
             putJsonArray("enum") { Category.entries.forEach { add(it.name) } }

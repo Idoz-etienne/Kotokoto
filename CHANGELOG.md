@@ -1,5 +1,21 @@
 # Historique
 
+## 0.13.0
+
+Dans l'app de test seulement :
+
+- La recette dictée se relit dans le formulaire, se corrige et s'enregistre dans le carnet. L'enregistrement de la voix est alors effacé.
+- Les quantités qui n'ont pas été dites sont signalées « À compléter ».
+- « Recette de » est rempli quand la personne est nommée dans la dictée.
+- La dictée se réécoute pendant la relecture.
+- Le carnet reste utilisable pendant la mise en forme. L'accueil montre la recette en cours, puis la recette à relire.
+- Quitter la relecture propose de garder la recette pour plus tard, corrections comprises.
+- Les dictées de l'ancien écran d'essai sont effacées.
+
+Dans les deux apps :
+
+- La ligne ouverte dans une nouvelle recette remonte au-dessus du clavier dans tous les cas.
+
 ## 0.12.0
 
 Dans l'app de test seulement :

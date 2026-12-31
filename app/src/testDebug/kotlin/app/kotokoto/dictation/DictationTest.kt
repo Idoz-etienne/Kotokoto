@@ -33,7 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** US-06, de l'écran aux fichiers. Le micro et Gemini sont remplacés par des faux. */
+/** US-15, US-16 et US-18, de l'écran aux fichiers. Le micro et Gemini sont remplacés par des faux. */
 @RunWith(RobolectricTestRunner::class)
 class DictationTest {
 
@@ -65,6 +65,7 @@ class DictationTest {
             Dictations(
                 DictationStore(folder, Clock.systemUTC()),
                 mic,
+                FakePlayer(),
                 { Voice(it.readBytes(), "audio/test") },
                 { _, _ ->
                     asked.incrementAndGet()
@@ -98,7 +99,7 @@ class DictationTest {
     }
 
     @Test
-    fun `US-06 l explication ne s affiche qu une fois`() = with(person) {
+    fun `US-15 l explication ne s affiche qu une fois`() = with(person) {
         app.settings.dictationExplained = false
         taps("Dicter une recette")
         sees("Votre voix part chez Google")
@@ -119,7 +120,7 @@ class DictationTest {
     }
 
     @Test
-    fun `US-06 le rond commence, met en pause et reprend`() = with(person) {
+    fun `US-16 le rond commence, met en pause et reprend`() = with(person) {
         taps("Dicter une recette")
         tapsIcon("Commencer")
         sees("Je vous écoute")
@@ -139,33 +140,7 @@ class DictationTest {
     }
 
     @Test
-    fun `US-06 terminer montre la recette tiree de la dictee`() = with(person) {
-        dictates()
-        taps("Terminer")
-        sees("Crumble aux pommes")
-        sees("À compléter")
-        compose.activity.capture("dictee-brouillon-clair")
-        assertFalse(mic.running)
-        assertEquals(1, asked.get())
-        taps("Retour")
-        // Rouvrir ne redemande rien à Gemini.
-        taps("Ouvrir")
-        sees("Crumble aux pommes")
-        assertEquals(1, asked.get())
-        assertTrue(recipes().isEmpty())
-        scrollsAndTaps("Supprimer la dictée")
-        sees("Supprimer cette dictée ?")
-        captureDialog("dictee-brouillon-supprimer-clair")
-        taps("Garder la dictée")
-        scrollsAndTaps("Supprimer la dictée")
-        taps("Supprimer la dictée")
-        sees("Écrire une recette")
-        seesNot("Dictée en attente")
-        assertTrue(folder.list().isNullOrEmpty())
-    }
-
-    @Test
-    fun `US-06 quitter une dictee met en pause et demande quoi en faire`() = with(person) {
+    fun `US-16 quitter une dictee met en pause et demande quoi en faire`() = with(person) {
         dictates()
         pressesBack()
         sees("Garder cette dictée ?")
@@ -189,7 +164,7 @@ class DictationTest {
     }
 
     @Test
-    fun `US-06 une dictee gardee se retrouve sur l accueil apres la fermeture de l app`() = with(person) {
+    fun `US-16 une dictee gardee se retrouve sur l accueil apres la fermeture de l app`() = with(person) {
         has(NotebookRobot.tartiflette)
         keeps()
         opensWith(KEY)
@@ -207,7 +182,7 @@ class DictationTest {
     }
 
     @Test
-    fun `US-06 une seule dictee est gardee a la fois`() = with(person) {
+    fun `US-16 une seule dictee est gardee a la fois`() = with(person) {
         keeps()
         taps("Dicter une recette")
         sees("Une dictée vous attend")
@@ -228,7 +203,7 @@ class DictationTest {
     }
 
     @Test
-    fun `US-06 l app en arriere-plan met la dictee en pause`() = with(person) {
+    fun `US-16 l app en arriere-plan met la dictee en pause`() = with(person) {
         dictates(30)
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         assertFalse(mic.running)
@@ -238,7 +213,7 @@ class DictationTest {
     }
 
     @Test
-    fun `US-06 l enregistrement s arrete a 10 minutes`() = with(person) {
+    fun `US-16 l enregistrement s arrete a 10 minutes`() = with(person) {
         dictates(600)
         mic.stop()
         sees("10 minutes atteintes")
@@ -246,11 +221,11 @@ class DictationTest {
         seesNot("Reprendre")
         compose.activity.capture("dictee-limite-clair")
         taps("Terminer")
-        sees("Crumble aux pommes")
+        sees("Relire la recette")
     }
 
     @Test
-    fun `US-06 sans le micro l app explique comment l autoriser`() = with(person) {
+    fun `US-16 sans le micro l app explique comment l autoriser`() = with(person) {
         shadowOf(app).denyPermissions(Manifest.permission.RECORD_AUDIO)
         taps("Dicter une recette")
         taps("Commencer")
@@ -271,7 +246,7 @@ class DictationTest {
     }
 
     @Test
-    fun `US-06 un micro occupe est signale, sans dictee vide gardee`() = with(person) {
+    fun `US-16 un micro occupe est signale, sans dictee vide gardee`() = with(person) {
         mic.available = false
         taps("Dicter une recette")
         taps("Commencer")
@@ -285,27 +260,7 @@ class DictationTest {
     }
 
     @Test
-    fun `US-06 supprimer pendant la mise en forme ignore la reponse`() = with(person) {
-        val late = CompletableDeferred<GeminiAnswer>()
-        answer = late
-        dictates()
-        taps("Terminer")
-        sees("Gemini écoute votre dictée et met la recette en forme.")
-        scrollsAndTaps("Supprimer la dictée")
-        taps("Supprimer la dictée")
-        sees("Écrire une recette")
-        late.complete(GeminiAnswer.Draft(crumble))
-        compose.waitForIdle()
-        assertNull(dictations.current.value)
-        // La dictée suivante est bien mise en forme.
-        answers(GeminiAnswer.Draft(crumble.copy(title = "Tarte au citron")))
-        dictates()
-        taps("Terminer")
-        sees("Tarte au citron")
-    }
-
-    @Test
-    fun `US-06 la limite du jour garde la dictee, et Reessayer la renvoie`() = with(person) {
+    fun `US-18 la limite du jour garde la dictee, et Reessayer la renvoie`() = with(person) {
         answers(GeminiAnswer.Failure(FailureReason.DAILY_LIMIT))
         dictates()
         taps("Terminer")
@@ -318,7 +273,7 @@ class DictationTest {
         assertEquals(1, asked.get())
         answers(GeminiAnswer.Draft(crumble))
         taps("Réessayer")
-        sees("Crumble aux pommes")
+        sees("Relire la recette")
         assertEquals(2, asked.get())
     }
 
@@ -345,7 +300,7 @@ class DictationTest {
 
     @Test
     @Config(qualifiers = "+night")
-    fun `US-06 la dictee en sombre`() = with(person) {
+    fun `US-16 la dictee en sombre`() = with(person) {
         app.settings.dictationExplained = false
         has(NotebookRobot.tartiflette)
         taps("Dicter une recette")

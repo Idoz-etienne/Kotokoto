@@ -2,9 +2,12 @@ package app.kotokoto.dictation
 
 import app.kotokoto.core.dictation.FailureReason
 import app.kotokoto.core.dictation.GeminiAnswer
+import app.kotokoto.core.dictation.ReviewedDraft
 import app.kotokoto.core.dictation.Voice
+import app.kotokoto.ui.RecipeReview
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -21,6 +24,7 @@ enum class KeyResult { INCOMPLETE, REFUSED, SAVED, SAVED_UNCHECKED }
 class Dictations(
     private val store: DictationStore,
     private val recorder: Recorder,
+    private val player: Player,
     private val packVoice: (File) -> Voice,
     private val gemini: GeminiClient,
     private val checker: KeyChecker,
@@ -36,6 +40,14 @@ class Dictations(
     private val _formatting = MutableStateFlow(false)
     val formatting: StateFlow<Boolean> = _formatting.asStateFlow()
     private var work: Job? = null
+
+    /** La personne réécoute sa dictée. */
+    private val _playing = MutableStateFlow(false)
+    val playing: StateFlow<Boolean> = _playing.asStateFlow()
+
+    /** L'octet où la réécoute reprendra. */
+    @Volatile
+    private var heard = 0L
 
     private val _keyEnding = MutableStateFlow(vault.read()?.takeLast(4))
     val keyEnding: StateFlow<String?> = _keyEnding.asStateFlow()
@@ -79,6 +91,21 @@ class Dictations(
         _listening.value = false
     }
 
+    /** Réécoute la dictée, là où la dernière écoute s'est arrêtée. */
+    fun play() {
+        val audio = current.value?.let { store.audio(it.id) } ?: return
+        _playing.value = true
+        val started = player.play(audio, heard) { reached ->
+            heard = if (reached >= audio.length()) 0 else reached
+            _playing.value = false
+        }
+        if (!started) _playing.value = false
+    }
+
+    fun stopPlaying() = player.stop()
+
+    fun heardSeconds(): Int = ((if (_playing.value) player.position() else heard) / Pcm.BYTES_PER_SECOND).toInt()
+
     fun finish() {
         pause()
         current.value?.let { dictation -> store.update(dictation.id) { it.copy(finished = true) } }
@@ -88,10 +115,25 @@ class Dictations(
     /** Efface l'enregistrement et la recette qui en a été tirée. */
     fun delete() {
         pause()
+        stopPlaying()
+        heard = 0
         work?.cancel()
         work = null
         _formatting.value = false
         store.delete()
+    }
+
+    /** La recette à relire, ou `null` si Gemini n'a pas encore répondu. */
+    fun review(): RecipeReview? {
+        val dictation = current.value ?: return null
+        val start = dictation.review
+            ?: ReviewedDraft.of(dictation.recipe ?: return null) { UUID.randomUUID().toString() }
+                .also { made -> store.update(dictation.id) { it.copy(review = made) } }
+        return object : RecipeReview {
+            override val start = start
+            override fun keep(draft: ReviewedDraft) = store.update(dictation.id) { it.copy(review = draft) }
+            override fun done() = delete()
+        }
     }
 
     /** Demande la recette à Gemini, une seule fois : une réponse déjà obtenue n'est pas redemandée. */

@@ -4,7 +4,7 @@ Les recettes de famille, dans un carnet Android qui marche sans compte et sans r
 
 ## Où en est l'app
 
-Version 0.12.0 : on peut écrire, lire, chercher, corriger, supprimer, exporter et importer des recettes. L'app suggère l'unité de chaque ingrédient. Dans l'app de test, on peut aussi dicter une recette, sans l'enregistrer encore dans le carnet.
+Version 0.13.0 : on peut écrire, lire, chercher, corriger, supprimer, exporter et importer des recettes. L'app suggère l'unité de chaque ingrédient. Dans l'app de test, on peut aussi dicter une recette, la relire et l'enregistrer dans le carnet.
 L'historique est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Organisation
@@ -46,7 +46,8 @@ Elle n'existe pour l'instant que dans l'app de test (`app/src/debug`). L'app pub
 - La voix enregistrée part chez Google, en une seule demande par dictée (Gemini 3.8 Flash). L'essai a montré que transcrire d'abord sur le téléphone n'apportait rien.
 - Sans clé, « Dicter une recette » est grisée et explique comment en obtenir une.
 - Chaque personne saisit sa propre clé Gemini dans les réglages. Elle est chiffrée par le téléphone et n'apparaît ni dans le code, ni dans les journaux, ni dans une sauvegarde.
-- Une seule dictée est gardée à la fois, dans le dossier privé de l'app (`DictationStore.kt`). Elle ne part ni dans l'export, ni dans la sauvegarde.
+- Une seule dictée est gardée à la fois, dans le dossier privé de l'app (`DictationStore.kt`). Elle ne part ni dans l'export, ni dans la sauvegarde. Elle est effacée quand la recette entre dans le carnet.
+- La relecture utilise le formulaire habituel (`EditorViewModel`), avec un brouillon gardé à côté de la dictée (`ReviewedDraft`).
 
 ## Livraison
 

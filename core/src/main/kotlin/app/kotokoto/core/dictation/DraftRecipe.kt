@@ -8,6 +8,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class DraftRecipe(
     val title: String?,
+    /** « La recette de Mamie Jeanne ». */
+    val from: String? = null,
     val category: Category? = null,
     val servings: Int?,
     @SerialName("prep_minutes") val prepMinutes: Int?,
