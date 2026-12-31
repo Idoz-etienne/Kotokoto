@@ -69,6 +69,7 @@ import app.kotokoto.core.Recipe
 import app.kotokoto.core.RecipeText
 import app.kotokoto.core.Step
 import app.kotokoto.core.Units
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -84,7 +85,11 @@ fun EditorScreen(state: EditorState, model: EditorViewModel) {
     var wasTyping by remember { mutableStateOf(false) }
     LaunchedEffect(typing) {
         // Ranger le clavier termine la saisie.
-        if (wasTyping && !typing) focus.clearFocus()
+        if (wasTyping && !typing) {
+            // D'une ligne à la suivante, le clavier peut disparaître un instant.
+            delay(KEYBOARD_CLOSED_MS)
+            focus.clearFocus()
+        }
         wasTyping = typing
     }
     val undo: @Composable (Modifier) -> Unit = { modifier ->
@@ -278,7 +283,7 @@ private fun StepsSection(recipe: Recipe, openItem: String?, model: EditorViewMod
                         val name = stringResource(R.string.step_number, index + 1)
                         if (step.id == openItem) {
                             val link = if (index == recipe.steps.lastIndex) linkHeight else 0
-                            StepEditor(name, step, scroll, link, model::change, model::flush) { model.open(null) }
+                            StepEditor(name, step, scroll, link, model::change, model::flush, model::addStep)
                         } else {
                             ItemRow(
                                 buildAnnotatedString {
@@ -390,7 +395,9 @@ private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: 
                 { model.change(ingredient.copy(quantity = it)) },
                 onLeave = model::flush,
                 modifier = Modifier.width(92.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                // Une unité à écrire vient d'abord : le geste habituel y mène.
+                keyboardActions = if (writesUnit) KeyboardActions.Default else KeyboardActions(onNext = { model.addIngredient() }),
             )
             UnitField(
                 unit = ingredient.unit,
@@ -415,8 +422,8 @@ private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: 
                 { model.chooseUnit(ingredient, it, typed = true) },
                 onLeave = model::flush,
                 placeholder = stringResource(R.string.unit_yours_hint),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { model.open(null) }),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { model.addIngredient() }),
             )
             if (ingredient.name.isNotBlank()) {
                 FieldNote(stringResource(R.string.unit_yours_note, ingredient.name.trim()))
@@ -433,7 +440,7 @@ private fun StepEditor(
     link: Int,
     onChange: (Step) -> Unit,
     onLeave: () -> Unit,
-    onDone: () -> Unit,
+    onNext: () -> Unit,
 ) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(step.id) { focus.requestFocus() }
@@ -445,8 +452,8 @@ private fun StepEditor(
             onLeave = onLeave,
             fieldModifier = Modifier.focusRequester(focus),
             singleLine = false,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+            keyboardActions = KeyboardActions(onNext = { onNext() }),
         )
     }
 }
@@ -486,3 +493,4 @@ private fun DeleteQuestion(recipe: Recipe, model: EditorViewModel) {
 }
 
 private const val MAX_DIGITS = 4
+private const val KEYBOARD_CLOSED_MS = 200L

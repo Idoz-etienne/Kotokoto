@@ -1,5 +1,9 @@
 # Historique
 
+## 0.11.3
+
+- « Suivant », sur le clavier, ajoute un ingrédient après la quantité, et une étape après une étape.
+
 ## 0.11.2
 
 - Toucher à côté du formulaire d'un ingrédient ou d'une étape valide la ligne et le ferme. Une ligne vide disparaît.
