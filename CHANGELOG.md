@@ -1,5 +1,12 @@
 # Historique
 
+## 0.8.0
+
+- « Exporter le carnet », dans le menu : tout le carnet dans un fichier, à enregistrer ou à envoyer.
+- « Envoyer cette recette », en bas de chaque recette.
+- Android sauvegarde le carnet et le thème, si la sauvegarde est activée sur le téléphone. La clé Gemini et les dictées de l'app de test n'en font pas partie.
+- Nouvelle icône, un couvercle qui tremble, et une police propre au nom de l'app.
+
 ## 0.7.0
 
 - App de test seulement : la dictée n'envoie plus que la voix à Gemini, une seule fois. La transcription par le téléphone disparaît.

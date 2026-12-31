@@ -25,6 +25,7 @@ import app.kotokoto.trial.trialScreens
 private object Route {
     const val HOME = "home"
     const val NEW = "new"
+    const val EXPORT = "export"
     const val SETTINGS = "settings"
     const val RECIPE = "recipe/{id}"
     const val EDIT = "edit/{id}"
@@ -41,10 +42,15 @@ fun KotokotoNavigation(app: KotokotoApp) {
             HomeScreen(
                 recipes,
                 onOpen = { nav.open(Route.recipe(it)) },
+                onExport = { nav.open(Route.EXPORT) },
                 onSettings = { nav.open(Route.SETTINGS) },
             ) {
                 HomeActions(app, Route.SETTINGS, onWrite = { nav.open(Route.NEW) }, onOpen = { nav.open(it) })
             }
+        }
+        composable(Route.EXPORT) {
+            val recipes by remember { app.recipes.observeAll() }.collectAsStateWithLifecycle(null)
+            ExportScreen(recipes?.size, app.export, onBack = { nav.back() })
         }
         composable(Route.SETTINGS) {
             val theme by app.settings.theme.collectAsStateWithLifecycle()
@@ -53,7 +59,7 @@ fun KotokotoNavigation(app: KotokotoApp) {
         composable(Route.RECIPE) { entry ->
             val id = entry.arguments?.getString("id").orEmpty()
             val recipe by remember(id) { app.recipes.observe(id) }.collectAsStateWithLifecycle(null)
-            recipe?.let { RecipeScreen(it, onBack = { nav.back() }, onEdit = { nav.open(Route.edit(id)) }) }
+            recipe?.let { RecipeScreen(it, app.export, onBack = { nav.back() }, onEdit = { nav.open(Route.edit(id)) }) }
         }
         composable(Route.NEW) { Editor(app, nav, recipeId = null) }
         trialScreens(app, nav, onOpen = { nav.open(it) }, onBack = { nav.back() })

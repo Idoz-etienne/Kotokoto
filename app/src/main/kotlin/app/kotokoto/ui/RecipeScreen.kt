@@ -24,10 +24,11 @@ import androidx.compose.ui.unit.sp
 import app.kotokoto.R
 import app.kotokoto.core.Recipe
 import app.kotokoto.core.RecipeText
+import app.kotokoto.data.RecipeExport
 
 /** Lire une recette : un champ vide ne s'affiche pas. */
 @Composable
-fun RecipeScreen(recipe: Recipe, onBack: () -> Unit, onEdit: () -> Unit) {
+fun RecipeScreen(recipe: Recipe, export: RecipeExport, onBack: () -> Unit, onEdit: () -> Unit) {
     val colors = Kotokoto.colors
     ScreenFrame {
         Column(
@@ -61,6 +62,7 @@ fun RecipeScreen(recipe: Recipe, onBack: () -> Unit, onEdit: () -> Unit) {
                         Text(recipe.note, color = colors.textSecondary, fontSize = 16.sp, lineHeight = 24.sp)
                     }
                 }
+                SendRecipeButton(recipe, export)
             }
         }
     }

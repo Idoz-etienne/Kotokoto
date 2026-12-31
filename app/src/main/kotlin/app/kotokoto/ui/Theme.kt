@@ -10,7 +10,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import app.kotokoto.R
 import app.kotokoto.core.Category
 
 /** Toutes les couleurs de l'app sont dans ce fichier. */
@@ -78,6 +83,17 @@ object Pastel {
         Category.BASE -> Sand
     }
 }
+
+/** État positif (réussi, terminé). Jamais décoratif, jamais pour du texte. */
+val Positive = Color(0xFF6CC48A)
+
+/** Baloo 2 Bold, réduite aux lettres de « Kotokoto » et sans le vide qu'elle réserve autour des lignes : pour le nom de l'app seulement. Licence dans `assets/licences`. */
+val NameStyle = TextStyle(
+    fontFamily = FontFamily(Font(R.font.kotokoto_name, FontWeight.Bold)),
+    fontSize = 30.sp,
+    lineHeight = 34.sp,
+    fontWeight = FontWeight.Bold,
+)
 
 /** La police du téléphone, sans l'espacement que Material ajoute entre les lettres. */
 private val PlainTypography = Typography().let { it.copy(bodyLarge = it.bodyLarge.copy(letterSpacing = 0.sp)) }

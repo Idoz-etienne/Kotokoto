@@ -1,0 +1,45 @@
+{
+  "app": "kotokoto",
+  "format": 1,
+  "exportedAt": "2026-12-31T19:45:00Z",
+  "recipes": [
+    {
+      "id": "r1",
+      "title": "Œufs à la neige",
+      "from": "Mamie Jeanne",
+      "category": "DESSERT",
+      "servings": 4,
+      "prepMinutes": 30,
+      "cookMinutes": 10,
+      "ingredients": [
+        {
+          "name": "lait",
+          "quantity": "1/2",
+          "unit": "l"
+        },
+        {
+          "name": "vanille",
+          "quantity": "un peu",
+          "unit": ""
+        }
+      ],
+      "steps": [
+        "Monter les blancs.",
+        "Dire « c’est prêt »."
+      ],
+      "note": "Servir frais.",
+      "createdAt": 10,
+      "updatedAt": 20
+    },
+    {
+      "id": "r2",
+      "title": "Citronnade",
+      "from": "",
+      "ingredients": [],
+      "steps": [],
+      "note": "",
+      "createdAt": 5,
+      "updatedAt": 5
+    }
+  ]
+}

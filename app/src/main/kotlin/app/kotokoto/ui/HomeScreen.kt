@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +54,7 @@ import app.kotokoto.core.RecipeText
 fun HomeScreen(
     recipes: List<Recipe>?,
     onOpen: (String) -> Unit,
+    onExport: () -> Unit,
     onSettings: () -> Unit,
     actions: @Composable () -> Unit,
 ) {
@@ -62,7 +64,7 @@ fun HomeScreen(
         when {
             // Une seule branche : l'en-tête n'est pas recréé, un toucher pendant la lecture n'est pas perdu.
             recipes.isNullOrEmpty() -> {
-                HomeHeader(menu, onSettings)
+                HomeHeader(menu, onExport, onSettings)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (recipes != null) EmptyNotebook() }
             }
             else -> LazyColumn(
@@ -70,7 +72,7 @@ fun HomeScreen(
                 contentPadding = PaddingValues(bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                item { Box(Modifier.padding(bottom = 8.dp)) { HomeHeader(menu, onSettings) } }
+                item { Box(Modifier.padding(bottom = 8.dp)) { HomeHeader(menu, onExport, onSettings) } }
                 items(recipes, key = { it.id }) { RecipeCard(it) { onOpen(it.id) } }
             }
         }
@@ -106,7 +108,7 @@ private fun RecipeCard(recipe: Recipe, onClick: () -> Unit) {
 }
 
 @Composable
-private fun HomeHeader(menu: MutableState<Boolean>, onSettings: () -> Unit) {
+private fun HomeHeader(menu: MutableState<Boolean>, onExport: () -> Unit, onSettings: () -> Unit) {
     val colors = Kotokoto.colors
     Row(
         Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
@@ -119,19 +121,17 @@ private fun HomeHeader(menu: MutableState<Boolean>, onSettings: () -> Unit) {
                 stringResource(R.string.app_name),
                 Modifier.semantics { heading() },
                 color = colors.text,
-                fontSize = 28.sp,
-                lineHeight = 34.sp,
-                fontWeight = FontWeight.Bold,
+                style = NameStyle,
             )
             Text(stringResource(R.string.app_subtitle), color = colors.textSecondary, fontSize = 14.sp, lineHeight = 20.sp)
         }
-        HomeMenu(menu, onSettings)
+        HomeMenu(menu, onExport, onSettings)
     }
 }
 
 /** Une entrée n'apparaît ici que lorsque sa fonction existe. */
 @Composable
-private fun HomeMenu(menu: MutableState<Boolean>, onSettings: () -> Unit) {
+private fun HomeMenu(menu: MutableState<Boolean>, onExport: () -> Unit, onSettings: () -> Unit) {
     val colors = Kotokoto.colors
     var open by menu
     val description = stringResource(R.string.menu)
@@ -149,6 +149,11 @@ private fun HomeMenu(menu: MutableState<Boolean>, onSettings: () -> Unit) {
             Icon(painterResource(R.drawable.ic_menu), null, Modifier.size(24.dp), tint = colors.text)
         }
         OpenMenu(open, { open = false }, Modifier.width(244.dp)) {
+            MenuEntry(R.drawable.ic_export, stringResource(R.string.export_notebook)) {
+                open = false
+                onExport()
+            }
+            HorizontalDivider(Modifier.padding(vertical = 6.dp), color = colors.border)
             MenuEntry(R.drawable.ic_settings, stringResource(R.string.settings)) {
                 open = false
                 onSettings()
