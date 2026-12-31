@@ -18,7 +18,7 @@ interface KeyVault {
     fun write(key: String?)
 }
 
-/** La clé est chiffrée par le coffre du téléphone (Android Keystore), et l'app n'est pas sauvegardée. */
+/** La clé est chiffrée par le coffre du téléphone (Android Keystore), et la sauvegarde d'Android l'ignore. */
 class AndroidKeyVault(context: Context) : KeyVault {
 
     private val preferences = context.getSharedPreferences("gemini_key", Context.MODE_PRIVATE)

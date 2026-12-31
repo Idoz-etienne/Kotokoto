@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le seul dossier qu'une autre app peut lire, et seulement le fichier qu'on lui envoie. -->
+<paths>
+    <cache-path name="exports" path="exports/" />
+</paths>

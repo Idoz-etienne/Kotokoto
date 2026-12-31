@@ -31,6 +31,8 @@ import app.kotokoto.ui.BottomBar
 import app.kotokoto.ui.Card
 import app.kotokoto.ui.Kotokoto
 import app.kotokoto.ui.Pastel
+import app.kotokoto.ui.Positive
+import app.kotokoto.ui.Positive
 import app.kotokoto.ui.PrimaryButton
 import app.kotokoto.ui.ScreenFrame
 import app.kotokoto.ui.ScreenHeader
@@ -167,7 +169,6 @@ private fun Results(summary: Summary) {
 private fun decimal(value: Double) = String.format(Locale.FRANCE, "%.1f", value)
 
 /** Vert réservé à un état réussi, jamais utilisé pour du texte. */
-private val Positive = androidx.compose.ui.graphics.Color(0xFF6CC48A)
 
 val Kind.title: Int
     get() = when (this) {

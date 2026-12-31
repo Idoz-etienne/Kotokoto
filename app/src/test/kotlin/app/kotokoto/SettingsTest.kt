@@ -38,7 +38,7 @@ class SettingsTest {
         has(tartiflette, *others)
         opensMenu()
         sees("Réglages")
-        seesNot("Exporter le carnet")
+        sees("Exporter le carnet")
         seesNot("Importer des recettes")
         compose.activity.capture("menu-clair")
         capturesWindowOf(hasText("Réglages"), "menu-ouvert-clair")
@@ -53,7 +53,7 @@ class SettingsTest {
         var recipes by mutableStateOf<List<Recipe>?>(null)
         var opened = 0
         compose.activity.runOnUiThread {
-            compose.activity.setContent { KotokotoTheme { HomeScreen(recipes, {}, { opened++ }) {} } }
+            compose.activity.setContent { KotokotoTheme { HomeScreen(recipes, {}, {}, { opened++ }) {} } }
         }
         listOf(emptyList(), listOf(tartiflette)).forEachIndexed { index, read ->
             recipes = null

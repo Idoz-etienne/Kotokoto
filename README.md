@@ -4,8 +4,8 @@ Les recettes de famille, dans un carnet Android qui marche sans compte et sans r
 
 ## Où en est l'app
 
-Version 0.7.0 : on peut écrire, lire, corriger et supprimer des recettes. L'app suggère l'unité de chaque ingrédient. Un essai de dictée existe dans l'app de test.
-Il n'y a encore ni export ni sauvegarde : ils arrivent dans l'incrément 2.
+Version 0.8.0 : on peut écrire, lire, corriger, supprimer et exporter des recettes. L'app suggère l'unité de chaque ingrédient. Un essai de dictée existe dans l'app de test.
+L'import des fichiers exportés arrive avec la version suivante.
 L'historique est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Organisation
@@ -19,6 +19,15 @@ L'historique est dans [CHANGELOG.md](CHANGELOG.md).
 Les textes sont dans `app/src/main/res/values/strings.xml`, les couleurs dans `app/src/main/kotlin/app/kotokoto/ui/Theme.kt`.
 
 Les recettes sont dans une base Room. Son schéma est suivi dans `app/schemas` : tout changement demande une migration testée.
+
+## Export et sauvegarde
+
+- Le fichier d'export est décrit dans `core/src/main/kotlin/app/kotokoto/core/RecipeFile.kt`. `core/src/test/resources/export-v1.json` en est un exemple figé : un ancien fichier doit toujours rester lisible.
+- La sauvegarde d'Android ne prend que la base du carnet et les réglages (`data_extraction_rules.xml` et `backup_rules.xml`, à changer ensemble).
+
+## Police du nom
+
+Le nom de l'app est écrit en Baloo 2 Bold (licence SIL OFL 1.1, dans `app/src/main/assets/licences`). Le fichier ne contient que les lettres de « Kotokoto », avec une hauteur de ligne réduite : changer le nom demande de le refaire. Tout le reste utilise la police du téléphone.
 
 ## Compiler et tester
 

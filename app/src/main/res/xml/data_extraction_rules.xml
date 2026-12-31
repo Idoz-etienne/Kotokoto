@@ -1,17 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Seuls le carnet et les réglages sont sauvegardés. Tout le reste est exclu d'office,
+     dont la clé Gemini et les dictées de l'app de test. Android 12 et plus. -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="root" />
-        <exclude domain="file" />
-        <exclude domain="database" />
-        <exclude domain="sharedpref" />
-        <exclude domain="external" />
+        <include domain="database" path="kotokoto.db" />
+        <include domain="database" path="kotokoto.db-wal" />
+        <include domain="sharedpref" path="settings.xml" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="root" />
-        <exclude domain="file" />
-        <exclude domain="database" />
-        <exclude domain="sharedpref" />
-        <exclude domain="external" />
+        <include domain="database" path="kotokoto.db" />
+        <include domain="database" path="kotokoto.db-wal" />
+        <include domain="sharedpref" path="settings.xml" />
     </device-transfer>
 </data-extraction-rules>

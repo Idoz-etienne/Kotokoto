@@ -17,6 +17,25 @@
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
 
+    <!-- Export et sauvegarde -->
+    <string name="export_notebook">Exporter le carnet</string>
+    <string name="export_text">Tout votre carnet dans un seul fichier. Gardez-le en lieu sûr, ou ouvrez-le dans Kotokoto sur un autre téléphone.</string>
+    <string name="export_save">Enregistrer le fichier</string>
+    <string name="export_send">Envoyer le fichier</string>
+    <string name="export_saved">Fichier enregistré</string>
+    <string name="export_failed">Le fichier n’a pas pu être créé. Vérifiez la place libre sur le téléphone, puis réessayez.</string>
+    <string name="export_unavailable">Indisponible, le carnet est vide</string>
+    <string name="export_empty">Écrivez une première recette. Vous pourrez ensuite exporter votre carnet.</string>
+    <string name="understood">D’accord</string>
+    <string name="no_recipe">Aucune recette</string>
+    <plurals name="recipe_count">
+        <item quantity="one">%1$d recette</item>
+        <item quantity="other">%1$d recettes</item>
+    </plurals>
+    <string name="backup">Sauvegarde automatique</string>
+    <string name="backup_text">Android sauvegarde aussi votre carnet, si la sauvegarde est activée dans les réglages du téléphone. Il revient quand vous réinstallez l’app.</string>
+    <string name="send_recipe">Envoyer cette recette</string>
+
     <!-- Commun -->
     <string name="back">Retour</string>
     <string name="undo">Annuler</string>

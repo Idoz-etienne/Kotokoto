@@ -46,6 +46,12 @@ class NotebookRobot(private val compose: AppRule) {
         compose.waitForIdle()
     }
 
+    fun scrollsTo(text: String) {
+        sees(text)
+        compose.onNodeWithText(text).performScrollTo()
+        compose.waitForIdle()
+    }
+
     fun scrollsAndTaps(text: String) {
         sees(text)
         compose.onNodeWithText(text).performScrollTo().performClick()
