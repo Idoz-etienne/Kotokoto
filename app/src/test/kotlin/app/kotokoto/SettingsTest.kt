@@ -34,12 +34,12 @@ class SettingsTest {
     private fun background() = compose.activity.screen().let { it.getPixel(4, it.height / 2) }
 
     @Test
-    fun `US-25 le menu mene aux reglages, sans entree inutile`() = with(person) {
+    fun `US-25 le menu mene a l export, a l import et aux reglages`() = with(person) {
         has(tartiflette, *others)
         opensMenu()
         sees("Réglages")
         sees("Exporter le carnet")
-        seesNot("Importer des recettes")
+        sees("Importer des recettes")
         compose.activity.capture("menu-clair")
         capturesWindowOf(hasText("Réglages"), "menu-ouvert-clair")
         taps("Réglages")
@@ -53,7 +53,7 @@ class SettingsTest {
         var recipes by mutableStateOf<List<Recipe>?>(null)
         var opened = 0
         compose.activity.runOnUiThread {
-            compose.activity.setContent { KotokotoTheme { HomeScreen(recipes, {}, {}, { opened++ }) {} } }
+            compose.activity.setContent { KotokotoTheme { HomeScreen(recipes, {}, {}, {}, { opened++ }) {} } }
         }
         listOf(emptyList(), listOf(tartiflette)).forEachIndexed { index, read ->
             recipes = null

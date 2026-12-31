@@ -1,13 +1,16 @@
 package app.kotokoto.data
 
 import app.kotokoto.core.Category
+import app.kotokoto.core.ImportPlan
 import app.kotokoto.core.Ingredient
 import app.kotokoto.core.Recipe
+import app.kotokoto.core.RecipeImport
 import app.kotokoto.core.Step
 import app.kotokoto.core.sortedByTitle
 import java.time.Clock
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,6 +37,30 @@ class RecipeRepository(
             updatedAt = now,
         )
         dao.save(dated.toRows())
+    }
+
+    /** Ce que l'import de [file] ajouterait, sans rien changer. */
+    suspend fun planImport(file: List<Recipe>, rename: (String, Int) -> String): ImportPlan =
+        RecipeImport.plan(file, observeAll().first(), newId, rename)
+
+    /** Ajoute les recettes de [file] sans toucher à celles du carnet. Rend le nombre de recettes ajoutées. */
+    suspend fun import(file: List<Recipe>, rename: (String, Int) -> String): Int = writes.withLock {
+        // Comparé de nouveau ici : le carnet a pu changer depuis l'aperçu.
+        val added = planImport(file, rename).added
+        if (added.isNotEmpty()) {
+            val now = clock.millis()
+            val notebook = notebookId(now)
+            dao.saveAll(
+                added.map {
+                    it.copy(
+                        notebookId = notebook,
+                        createdAt = if (it.createdAt > 0) it.createdAt else now,
+                        updatedAt = if (it.updatedAt > 0) it.updatedAt else now,
+                    ).toRows()
+                },
+            )
+        }
+        added.size
     }
 
     suspend fun delete(id: String) = writes.withLock { dao.delete(id) }

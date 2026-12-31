@@ -7,6 +7,20 @@ import java.time.temporal.ChronoUnit
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/** Ce qu'on a trouvé dans un fichier choisi par la personne. */
+sealed interface RecipeFileContent {
+    data class Recipes(val recipes: List<Recipe>) : RecipeFileContent
+
+    /** Écrit par une version de l'app plus récente que celle-ci. */
+    data object TooRecent : RecipeFileContent
+    data object Unreadable : RecipeFileContent
+}
 
 /**
  * Le fichier d'export, le même pour une recette ou pour tout le carnet.
@@ -52,11 +66,30 @@ data class RecipeFile(
             explicitNulls = false
             prettyPrint = true
             prettyPrintIndent = "  "
+            // Un champ ajouté plus tard, sans changer le format, ne gêne pas la lecture.
+            ignoreUnknownKeys = true
         }
 
         fun write(recipes: List<Recipe>, now: Instant): String = json.encodeToString(
             RecipeFile(exportedAt = now.truncatedTo(ChronoUnit.SECONDS).toString(), recipes = recipes.map(::entry)),
         )
+
+        /** Tout ou rien : un fichier abîmé, même en partie, est [RecipeFileContent.Unreadable]. */
+        fun read(text: String): RecipeFileContent = try {
+            val file = json.parseToJsonElement(text.removePrefix("\uFEFF")).jsonObject
+            val format = file["format"]?.jsonPrimitive?.intOrNull
+            when {
+                file["app"]?.jsonPrimitive?.contentOrNull != APP || format == null || format < 1 -> RecipeFileContent.Unreadable
+                format > FORMAT -> RecipeFileContent.TooRecent
+                else -> {
+                    val recipes = json.decodeFromJsonElement<RecipeFile>(file).recipes.map(::recipe)
+                    if (recipes.all { it.hasTitle }) RecipeFileContent.Recipes(recipes) else RecipeFileContent.Unreadable
+                }
+            }
+        } catch (_: IllegalArgumentException) {
+            // Les erreurs de lecture JSON en font partie.
+            RecipeFileContent.Unreadable
+        }
 
         /** Le fichier de tout le carnet porte la date du jour. */
         fun name(date: LocalDate): String = "$APP-$date.json"
@@ -71,6 +104,23 @@ data class RecipeFile(
                 .trim('-')
             return "$APP-${plain.ifEmpty { "recette" }}.json"
         }
+
+        private fun recipe(entry: Entry) = Recipe(
+            id = entry.id,
+            notebookId = "",
+            title = entry.title,
+            from = entry.from,
+            // Une catégorie inconnue de cette version vaut « sans catégorie » : la recette passe quand même.
+            category = Category.entries.firstOrNull { it.name == entry.category },
+            servings = entry.servings,
+            prepMinutes = entry.prepMinutes,
+            cookMinutes = entry.cookMinutes,
+            ingredients = entry.ingredients.map { Ingredient("", it.name, it.quantity, it.unit) },
+            steps = entry.steps.map { Step("", it) },
+            note = entry.note,
+            createdAt = entry.createdAt,
+            updatedAt = entry.updatedAt,
+        )
 
         private fun entry(recipe: Recipe) = Entry(
             id = recipe.id,

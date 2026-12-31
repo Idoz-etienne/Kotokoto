@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -62,7 +63,9 @@ fun ExportScreen(count: Int?, export: RecipeExport, onBack: () -> Unit) {
             ScreenHeader(stringResource(R.string.export_notebook), onBack)
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 Text(stringResource(R.string.export_text), color = Kotokoto.colors.textSecondary, fontSize = 16.sp, lineHeight = 24.sp)
-                if (count != null) FileCard(name, count)
+                if (count != null) {
+                    FileCard(name, if (count == 0) stringResource(R.string.no_recipe) else pluralStringResource(R.plurals.recipe_count, count, count))
+                }
                 outcome?.let { OutcomeLine(it) }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionTitle(stringResource(R.string.backup))
@@ -96,8 +99,9 @@ fun ExportScreen(count: Int?, export: RecipeExport, onBack: () -> Unit) {
     }
 }
 
+/** Le nom d'un fichier et ce qu'il contient. */
 @Composable
-private fun FileCard(name: String, count: Int) {
+fun FileCard(name: String, details: String) {
     val colors = Kotokoto.colors
     Card {
         Row(
@@ -116,7 +120,7 @@ private fun FileCard(name: String, count: Int) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(name, color = colors.text, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
                 Text(
-                    if (count == 0) stringResource(R.string.no_recipe) else pluralStringResource(R.plurals.recipe_count, count, count),
+                    details,
                     color = colors.textSecondary,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
@@ -129,26 +133,38 @@ private fun FileCard(name: String, count: Int) {
 @Composable
 private fun OutcomeLine(outcome: Outcome) {
     val colors = Kotokoto.colors
+    if (outcome == Outcome.FAILED) return OutcomeFailure(stringResource(R.string.export_failed))
+    OutcomeRow {
+        Box(
+            Modifier
+                .size(24.dp)
+                .background(Positive, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = Pastel.Ink)
+        }
+        Text(stringResource(R.string.export_saved), color = colors.text, fontSize = 16.sp, lineHeight = 22.sp)
+    }
+}
+
+@Composable
+fun OutcomeFailure(text: String) {
+    val colors = Kotokoto.colors
+    OutcomeRow {
+        Icon(painterResource(R.drawable.ic_warning), null, Modifier.size(24.dp), tint = colors.error)
+        Text(text, color = colors.error, fontSize = 16.sp, lineHeight = 22.sp)
+    }
+}
+
+/** Le lecteur d'écran annonce le résultat dès qu'il s'affiche. */
+@Composable
+private fun OutcomeRow(content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (outcome == Outcome.SAVED) {
-            Box(
-                Modifier
-                    .size(24.dp)
-                    .background(Positive, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = Pastel.Ink)
-            }
-            Text(stringResource(R.string.export_saved), color = colors.text, fontSize = 16.sp, lineHeight = 22.sp)
-        } else {
-            Icon(painterResource(R.drawable.ic_warning), null, Modifier.size(24.dp), tint = colors.error)
-            Text(stringResource(R.string.export_failed), color = colors.error, fontSize = 16.sp, lineHeight = 22.sp)
-        }
-    }
+        content = content,
+    )
 }
 
 /** En bas d'une recette : l'envoyer seule, dans un fichier que Kotokoto sait lire. */

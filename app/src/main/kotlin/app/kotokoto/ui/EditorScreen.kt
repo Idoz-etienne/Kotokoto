@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -40,9 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -82,12 +79,9 @@ fun EditorScreen(state: EditorState, model: EditorViewModel) {
                 if (!state.loading) Form(state, model)
             }
             if (state.canUndo) {
-                UndoBar(
-                    model::undo,
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
-                )
+                MessageBar(stringResource(R.string.change_saved), Modifier.align(Alignment.BottomCenter)) {
+                    TextLink(stringResource(R.string.undo), model::undo, color = Kotokoto.colors.onButton, underline = true)
+                }
             }
         }
         if (state.isNew) BottomBar { PrimaryButton(stringResource(R.string.save), model::save) }
@@ -377,24 +371,6 @@ private fun StepEditor(name: String, step: Step, onChange: (Step) -> Unit, onDon
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onDone() }),
         )
-    }
-}
-
-@Composable
-private fun UndoBar(onUndo: () -> Unit, modifier: Modifier) {
-    val colors = Kotokoto.colors
-    Row(
-        modifier
-            .fillMaxWidth()
-            .background(colors.button, RoundedCornerShape(14.dp))
-            .heightIn(min = 56.dp)
-            .padding(start = 16.dp, end = 18.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(R.string.change_saved), Modifier.weight(1f), color = colors.onButton, fontSize = 14.sp, lineHeight = 20.sp)
-        TextLink(stringResource(R.string.undo), onUndo, color = colors.onButton, underline = true)
     }
 }
 

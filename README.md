@@ -4,8 +4,7 @@ Les recettes de famille, dans un carnet Android qui marche sans compte et sans r
 
 ## Où en est l'app
 
-Version 0.8.0 : on peut écrire, lire, corriger, supprimer et exporter des recettes. L'app suggère l'unité de chaque ingrédient. Un essai de dictée existe dans l'app de test.
-L'import des fichiers exportés arrive avec la version suivante.
+Version 0.9.0 : on peut écrire, lire, corriger, supprimer, exporter et importer des recettes. L'app suggère l'unité de chaque ingrédient. Un essai de dictée existe dans l'app de test.
 L'historique est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Organisation
@@ -20,9 +19,10 @@ Les textes sont dans `app/src/main/res/values/strings.xml`, les couleurs dans `a
 
 Les recettes sont dans une base Room. Son schéma est suivi dans `app/schemas` : tout changement demande une migration testée.
 
-## Export et sauvegarde
+## Export, import et sauvegarde
 
 - Le fichier d'export est décrit dans `core/src/main/kotlin/app/kotokoto/core/RecipeFile.kt`. `core/src/test/resources/export-v1.json` en est un exemple figé : un ancien fichier doit toujours rester lisible.
+- L'import ajoute et n'écrase jamais. Les règles de comparaison sont dans `RecipeImport.kt`, au même endroit.
 - La sauvegarde d'Android ne prend que la base du carnet et les réglages (`data_extraction_rules.xml` et `backup_rules.xml`, à changer ensemble).
 
 ## Police du nom

@@ -118,6 +118,12 @@ abstract class RecipeDao {
         insertIngredients(details.ingredients)
         insertSteps(details.steps)
     }
+
+    /** Ajoute toutes ces recettes, ou aucune. */
+    @Transaction
+    open suspend fun saveAll(all: List<RecipeWithDetails>) {
+        all.forEach { save(it) }
+    }
 }
 
 @Database(
