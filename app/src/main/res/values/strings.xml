@@ -36,6 +36,9 @@
     <string name="backup_text">Android sauvegarde aussi votre carnet, si la sauvegarde est activée dans les réglages du téléphone. Il revient quand vous réinstallez l’app.</string>
     <string name="message_fact">%1$s : %2$s</string>
     <string name="send_recipe">Envoyer cette recette</string>
+    <string name="send_text">Texte</string>
+    <string name="send_file">Fichier</string>
+    <string name="send_help">Le texte se lit partout. Le fichier s’ajoute à un autre carnet Kotokoto.</string>
 
     <!-- Import -->
     <string name="import_recipes">Importer des recettes</string>

@@ -62,7 +62,7 @@ fun RecipeScreen(recipe: Recipe, export: RecipeExport, onBack: () -> Unit, onEdi
                         Text(recipe.note, color = colors.textSecondary, fontSize = 16.sp, lineHeight = 24.sp)
                     }
                 }
-                SendRecipeButton(recipe, export)
+                SendRecipe(recipe, export)
             }
         }
     }

@@ -6,8 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEvent
 import app.kotokoto.NotebookRobot.Companion.others
 import app.kotokoto.NotebookRobot.Companion.tartiflette
 import app.kotokoto.core.Recipe
@@ -16,11 +19,13 @@ import app.kotokoto.data.ThemeChoice
 import app.kotokoto.ui.HomeScreen
 import app.kotokoto.ui.KotokotoTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
 
 /** Tests système : la page des réglages, le thème et le passage d'une page à l'autre. */
 @RunWith(RobolectricTestRunner::class)
@@ -78,6 +83,39 @@ class SettingsTest {
         goesToSettings()
         quickly("Exporter le carnet", seen = "Enregistrer le fichier", gone = "Thème")
         quickly("Retour", seen = "Thème", gone = "Enregistrer le fichier")
+    }
+
+    @Test
+    fun `le retour d Android n a pas d effet non plus`() = with(person) {
+        has(tartiflette)
+        taps("Tartiflette")
+        sees("Modifier")
+        val gesture = DirectNavigationEventInput()
+        compose.runOnUiThread { compose.activity.navigationEventDispatcher.addInput(gesture) }
+        val before = compose.activity.screen()
+        compose.mainClock.autoAdvance = false
+        fun nextFrame() {
+            ShadowLooper.idleMainLooper()
+            compose.mainClock.advanceTimeByFrame()
+        }
+        fun step(action: () -> Unit) {
+            compose.runOnUiThread(action)
+            repeat(FEW_FRAMES) { nextFrame() }
+        }
+        step { gesture.backStarted(NavigationEvent(progress = 0.1f)) }
+        step { gesture.backProgressed(NavigationEvent(progress = 0.5f)) }
+        // L'image suit le doigt, pas le temps : attendre que le geste ait commencé ne cache aucun effet.
+        compose.waitUntil("l'accueil prêt sous la recette", NotebookRobot.WAIT) {
+            nextFrame()
+            compose.onAllNodesWithText("Écrire une recette").fetchSemanticsNodes().isNotEmpty()
+        }
+        // Pendant le geste, la page ne rétrécit pas et ne s'efface pas.
+        assertTrue(before.sameAs(compose.activity.screen()))
+        step { gesture.backCompleted() }
+        compose.onNodeWithText("Écrire une recette").assertExists()
+        compose.onNodeWithText("Modifier").assertDoesNotExist()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
     }
 
     @Test

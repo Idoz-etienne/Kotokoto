@@ -57,6 +57,9 @@ fun KotokotoNavigation(app: KotokotoApp) {
         Modifier.background(Kotokoto.colors.background),
         enterTransition = { EnterTransition.None },
         exitTransition = { ExitTransition.None },
+        // Le geste et le bouton retour d'Android ont leurs propres effets.
+        predictivePopEnterTransition = { EnterTransition.None },
+        predictivePopExitTransition = { ExitTransition.None },
     ) {
         composable(Route.HOME) { entry ->
             val imported by entry.savedStateHandle.getStateFlow(IMPORTED, 0).collectAsStateWithLifecycle()
