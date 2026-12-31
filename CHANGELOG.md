@@ -1,5 +1,9 @@
 # Historique
 
+## 0.11.1
+
+- Toucher à côté d'un champ, ou une catégorie, ferme le clavier.
+
 ## 0.11.0
 
 - Recherche sur l'accueil, par titre, ingrédient ou « recette de ». Les accents, les majuscules et le pluriel ne comptent pas.

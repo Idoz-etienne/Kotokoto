@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -65,12 +68,14 @@ val CardShape = RoundedCornerShape(16.dp)
 val FieldShape = RoundedCornerShape(12.dp)
 private val ButtonShape = RoundedCornerShape(14.dp)
 
-/** Le fond commun à tous les écrans, à l'abri des barres du téléphone et du clavier. */
+/** Le fond commun à tous les écrans, à l'abri des barres du téléphone et du clavier. Toucher à côté d'un champ ferme le clavier. */
 @Composable
 fun ScreenFrame(content: @Composable ColumnScope.() -> Unit) {
+    val focus = LocalFocusManager.current
     Column(
         Modifier
             .fillMaxSize()
+            .pointerInput(focus) { detectTapGestures { focus.clearFocus() } }
             .background(Kotokoto.colors.background)
             .safeDrawingPadding(),
         content = content,

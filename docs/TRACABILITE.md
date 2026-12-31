@@ -5,13 +5,13 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US | Ce qui est vérifié | Tests |
 | --- | --- | --- |
 | US-01 | Thème du téléphone, recettes conservées à la fermeture | `HomeScreenTest`, `RecipeRepositoryTest`, `NotebookTest` |
-| US-02 | Titre seul, tous les champs, titre manquant, ordre des lignes, question en quittant, saisie conservée | `NotebookTest`, `RecipeTest`, `AutoSaveTest` |
+| US-02 | Titre seul, tous les champs, titre manquant, ordre des lignes, question en quittant, saisie conservée, clavier fermé en touchant à côté | `SearchTest`, `NotebookTest`, `RecipeTest`, `AutoSaveTest` |
 | US-03 | Carnet vide, tri, résumé, lecture, champs vides cachés, textes des ingrédients et des durées | `NotebookTest`, `HomeScreenTest`, `RecipeTest`, `RecipeTextTest` |
 | US-04 | Enregistrement automatique, « Annuler » 5 secondes, retour immédiat, titre effacé | `NotebookTest`, `AutoSaveTest` |
 | US-05 | Confirmation, suppression, correction en attente ignorée | `NotebookTest` |
 | US-06 | Pause, reprise, passage en arrière-plan, limite de 10 minutes, clé, une seule demande par dictée, limite du jour, échecs, avis et bilan | `TrialTest`, `TrialStoreTest`, `TrialPartsTest`, `GeminiMessagesTest` |
 | US-06 | L'app publiée ne demande ni micro ni réseau | étape de la CI |
-| US-07 | Titre, ingrédient ou auteur, accents, majuscules et pluriel ignorés, raison affichée, aucun résultat, recherche gardée au retour | `RecipeSearchTest`, `SearchTest` |
+| US-07 | Titre, ingrédient ou auteur, accents, majuscules et pluriel ignorés, raison affichée, aucun résultat, recherche gardée au retour, clavier fermé en touchant à côté | `RecipeSearchTest`, `SearchTest` |
 | US-08 | Catégories du carnet seulement, seules ou avec un mot, catégorie devenue vide | `RecipeSearchTest`, `SearchTest` |
 | US-09 | Écran allumé sur une recette, et seulement là | `SearchTest` |
 | US-10 | Contenu et nom du fichier, enregistrement, échec d'écriture, abandon, envoi du carnet, envoi d'une recette en texte ou en fichier, carnet vide | `RecipeFileTest`, `ExportTest` |
