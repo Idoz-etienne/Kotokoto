@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -77,6 +78,13 @@ fun EditorScreen(state: EditorState, model: EditorViewModel) {
 
     // Clavier ouvert : tout l'espace va à la saisie, et rien ne la recouvre.
     val typing = WindowInsets.isImeVisible
+    val focus = LocalFocusManager.current
+    var wasTyping by remember { mutableStateOf(false) }
+    LaunchedEffect(typing) {
+        // Ranger le clavier termine la saisie.
+        if (wasTyping && !typing) focus.clearFocus()
+        wasTyping = typing
+    }
     val undo: @Composable (Modifier) -> Unit = { modifier ->
         MessageBar(stringResource(R.string.change_saved), modifier) {
             TextLink(stringResource(R.string.undo), model::undo, color = Kotokoto.colors.onButton, underline = true)
@@ -117,7 +125,8 @@ private fun Form(state: EditorState, model: EditorViewModel, scroll: ScrollState
         LabeledField(
             stringResource(R.string.title),
             recipe.title,
-            { value -> model.edit { it.copy(title = value) } },
+            { value -> model.edit(typed = true) { it.copy(title = value) } },
+            onLeave = model::flush,
             placeholder = stringResource(R.string.title_hint),
             error = if (state.titleMissing) {
                 stringResource(if (state.isNew) R.string.title_missing else R.string.title_missing_edit)
@@ -129,18 +138,21 @@ private fun Form(state: EditorState, model: EditorViewModel, scroll: ScrollState
         LabeledField(
             stringResource(R.string.from),
             recipe.from,
-            { value -> model.edit { it.copy(from = value) } },
+            { value -> model.edit(typed = true) { it.copy(from = value) } },
+            onLeave = model::flush,
             placeholder = stringResource(R.string.from_hint),
             keyboardOptions = sentences.copy(capitalization = KeyboardCapitalization.Words),
         )
         Categories(recipe.category) { value -> model.edit { it.copy(category = value) } }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            NumberField(R.string.servings, recipe.servings, Modifier.weight(1f)) { v -> model.edit { it.copy(servings = v) } }
-            NumberField(R.string.prep, recipe.prepMinutes, Modifier.weight(1f), minutes = true) { v ->
-                model.edit { it.copy(prepMinutes = v) }
+            NumberField(R.string.servings, recipe.servings, model::flush, Modifier.weight(1f)) { v ->
+                model.edit(typed = true) { it.copy(servings = v) }
             }
-            NumberField(R.string.cook, recipe.cookMinutes, Modifier.weight(1f), minutes = true) { v ->
-                model.edit { it.copy(cookMinutes = v) }
+            NumberField(R.string.prep, recipe.prepMinutes, model::flush, Modifier.weight(1f), minutes = true) { v ->
+                model.edit(typed = true) { it.copy(prepMinutes = v) }
+            }
+            NumberField(R.string.cook, recipe.cookMinutes, model::flush, Modifier.weight(1f), minutes = true) { v ->
+                model.edit(typed = true) { it.copy(cookMinutes = v) }
             }
         }
         IngredientsSection(state, model, scroll)
@@ -148,7 +160,8 @@ private fun Form(state: EditorState, model: EditorViewModel, scroll: ScrollState
         LabeledField(
             stringResource(R.string.note),
             recipe.note,
-            { value -> model.edit { it.copy(note = value) } },
+            { value -> model.edit(typed = true) { it.copy(note = value) } },
+            onLeave = model::flush,
             placeholder = stringResource(R.string.note_hint),
             singleLine = false,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -172,13 +185,21 @@ private fun Categories(selected: Category?, onSelect: (Category?) -> Unit) {
 }
 
 @Composable
-private fun NumberField(label: Int, value: Int?, modifier: Modifier, minutes: Boolean = false, onChange: (Int?) -> Unit) {
+private fun NumberField(
+    label: Int,
+    value: Int?,
+    onLeave: () -> Unit,
+    modifier: Modifier,
+    minutes: Boolean = false,
+    onChange: (Int?) -> Unit,
+) {
     val suffix = stringResource(R.string.minutes_suffix)
     LabeledField(
         stringResource(label),
         value?.toString().orEmpty(),
         { text -> onChange(text.filter { it in '0'..'9' }.take(MAX_DIGITS).toIntOrNull()) },
         modifier,
+        onLeave = onLeave,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
         visualTransformation = if (minutes) remember(suffix) { Suffix(suffix) } else VisualTransformation.None,
     )
@@ -241,7 +262,8 @@ private fun StepsSection(recipe: Recipe, openItem: String?, model: EditorViewMod
                     ReorderableColumn(recipe.steps, { it.id }, model::moveStep) { index, step, handle ->
                         val name = stringResource(R.string.step_number, index + 1)
                         if (step.id == openItem) {
-                            StepEditor(name, step, scroll, if (index == recipe.steps.lastIndex) linkHeight + linkGap else 0, model::change) { model.open(null) }
+                            val below = if (index == recipe.steps.lastIndex) linkHeight + linkGap else 0
+                            StepEditor(name, step, scroll, below, model::change, model::flush) { model.open(null) }
                         } else {
                             ItemRow(
                                 buildAnnotatedString {
@@ -330,6 +352,7 @@ private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: 
             stringResource(R.string.ingredient),
             ingredient.name,
             { model.change(ingredient.copy(name = it)) },
+            onLeave = model::flush,
             fieldModifier = Modifier.focusRequester(focus),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         )
@@ -338,7 +361,8 @@ private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: 
                 stringResource(R.string.quantity),
                 ingredient.quantity,
                 { model.change(ingredient.copy(quantity = it)) },
-                Modifier.width(92.dp),
+                onLeave = model::flush,
+                modifier = Modifier.width(92.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             )
             UnitField(
@@ -361,7 +385,8 @@ private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: 
             LabeledField(
                 stringResource(R.string.unit_yours),
                 ingredient.unit,
-                { model.chooseUnit(ingredient, it) },
+                { model.chooseUnit(ingredient, it, typed = true) },
+                onLeave = model::flush,
                 placeholder = stringResource(R.string.unit_yours_hint),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { model.open(null) }),
@@ -374,7 +399,15 @@ private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: 
 }
 
 @Composable
-private fun StepEditor(name: String, step: Step, scroll: ScrollState, below: Int, onChange: (Step) -> Unit, onDone: () -> Unit) {
+private fun StepEditor(
+    name: String,
+    step: Step,
+    scroll: ScrollState,
+    below: Int,
+    onChange: (Step) -> Unit,
+    onLeave: () -> Unit,
+    onDone: () -> Unit,
+) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(step.id) { focus.requestFocus() }
     EditorBlock(scroll, below) {
@@ -382,6 +415,7 @@ private fun StepEditor(name: String, step: Step, scroll: ScrollState, below: Int
             name,
             step.text,
             { onChange(step.copy(text = it)) },
+            onLeave = onLeave,
             fieldModifier = Modifier.focusRequester(focus),
             singleLine = false,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),

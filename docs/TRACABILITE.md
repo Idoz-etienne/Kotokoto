@@ -7,7 +7,7 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US-01 | Thème du téléphone, recettes conservées à la fermeture | `HomeScreenTest`, `RecipeRepositoryTest`, `NotebookTest` |
 | US-02 | Titre seul, tous les champs, titre manquant, ordre des lignes, question en quittant, saisie conservée, clavier fermé en touchant à côté, saisie en cours juste au-dessus du clavier | `SearchTest`, `KeyboardTest`, `NotebookTest`, `RecipeTest`, `AutoSaveTest` |
 | US-03 | Carnet vide, tri, résumé, lecture, champs vides cachés, textes des ingrédients et des durées | `NotebookTest`, `HomeScreenTest`, `RecipeTest`, `RecipeTextTest` |
-| US-04 | Enregistrement automatique, « Annuler » 5 secondes, retour immédiat, titre effacé | `NotebookTest`, `AutoSaveTest` |
+| US-04 | Enregistrement automatique, texte enregistré en quittant son champ, en rangeant le clavier ou en quittant l'app, « Annuler » 5 secondes, retour immédiat, titre effacé | `NotebookTest`, `KeyboardTest`, `AutoSaveTest` |
 | US-05 | Confirmation, suppression, correction en attente ignorée | `NotebookTest` |
 | US-06 | Pause, reprise, passage en arrière-plan, limite de 10 minutes, clé, une seule demande par dictée, limite du jour, échecs, avis et bilan | `TrialTest`, `TrialStoreTest`, `TrialPartsTest`, `GeminiMessagesTest` |
 | US-06 | L'app publiée ne demande ni micro ni réseau | étape de la CI |

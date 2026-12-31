@@ -52,6 +52,7 @@ sealed interface Exit {
  * - Nouvelle recette : rien n'entre dans le carnet avant « Enregistrer ». La saisie survit
  *   à la fermeture de l'app par Android.
  * - Correction : chaque changement s'enregistre seul, « Annuler » reste proposé 5 secondes.
+ *   Un texte s'enregistre quand la saisie quitte son champ.
  */
 class EditorViewModel(
     private val repository: RecipeRepository,
@@ -96,7 +97,8 @@ class EditorViewModel(
         )
     }
 
-    fun edit(change: (Recipe) -> Recipe) {
+    /** [typed] : le changement vient d'un champ de texte, enregistré par [flush] quand la saisie le quitte. */
+    fun edit(typed: Boolean = false, change: (Recipe) -> Recipe) {
         if (finished || _state.value.loading) return
         _state.update {
             val recipe = change(it.recipe)
@@ -107,8 +109,8 @@ class EditorViewModel(
             savedState[DRAFT] = RecipeDraft.write(_state.value.recipe)
         } else {
             pendingSave?.cancel()
-            pendingSave = viewModelScope.launch {
-                delay(TYPING_PAUSE_MS)
+            if (!typed) pendingSave = viewModelScope.launch {
+                delay(CHANGE_PAUSE_MS)
                 flush()
             }
         }
@@ -134,23 +136,23 @@ class EditorViewModel(
     /** Le nom ou la quantité change : l'unité suit, sauf si la personne l'a choisie. */
     fun change(ingredient: Ingredient) {
         val chosenByHand = ingredient.id !in _state.value.suggestedUnits
-        replace(ingredient.copy(unit = _state.value.units.unitFor(ingredient, chosenByHand)))
+        replace(ingredient.copy(unit = _state.value.units.unitFor(ingredient, chosenByHand)), typed = true)
     }
 
-    fun chooseUnit(ingredient: Ingredient, unit: String) {
+    fun chooseUnit(ingredient: Ingredient, unit: String, typed: Boolean = false) {
         keepSuggested(_state.value.suggestedUnits - ingredient.id)
-        replace(ingredient.copy(unit = unit))
+        replace(ingredient.copy(unit = unit), typed)
     }
 
-    private fun replace(ingredient: Ingredient) =
-        edit { r -> r.copy(ingredients = r.ingredients.map { if (it.id == ingredient.id) ingredient else it }) }
+    private fun replace(ingredient: Ingredient, typed: Boolean) =
+        edit(typed) { r -> r.copy(ingredients = r.ingredients.map { if (it.id == ingredient.id) ingredient else it }) }
 
     private fun keepSuggested(ids: Set<String>) {
         _state.update { it.copy(suggestedUnits = ids) }
         if (_state.value.isNew) savedState[SUGGESTED_UNITS] = ArrayList(ids)
     }
 
-    fun change(step: Step) = edit { r -> r.copy(steps = r.steps.map { if (it.id == step.id) step else it }) }
+    fun change(step: Step) = edit(typed = true) { r -> r.copy(steps = r.steps.map { if (it.id == step.id) step else it }) }
 
     fun removeIngredient(id: String) = edit { r -> r.copy(ingredients = r.ingredients.filterNot { it.id == id }) }
 
@@ -202,7 +204,7 @@ class EditorViewModel(
         }
     }
 
-    /** Enregistre tout de suite ce qui attend : au retour, ou quand l'app passe en arrière-plan. */
+    /** Enregistre tout de suite ce qui attend : en quittant un champ, au retour, ou quand l'app passe en arrière-plan. */
     fun flush() {
         pendingSave?.cancel()
         if (finished) return
@@ -241,7 +243,7 @@ class EditorViewModel(
 
     companion object {
         const val UNDO_MS = 5_000L
-        const val TYPING_PAUSE_MS = 600L
+        const val CHANGE_PAUSE_MS = 600L
         private const val DRAFT = "draft"
         private const val SUGGESTED_UNITS = "suggestedUnits"
     }

@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import app.kotokoto.core.Category
 import app.kotokoto.core.Ingredient
@@ -93,6 +95,12 @@ class NotebookRobot(private val compose: AppRule) {
         val matcher = hasContentDescription(field) and hasSetTextAction()
         compose.waitUntilExactlyOneExists(matcher, WAIT)
         compose.onNode(matcher).performScrollTo().performTextReplacement(text)
+        compose.waitForIdle()
+    }
+
+    /** Touche à côté du champ en cours de correction. */
+    fun leavesField() {
+        compose.onNodeWithText("Modifier la recette").performScrollTo().performTouchInput { click() }
         compose.waitForIdle()
     }
 

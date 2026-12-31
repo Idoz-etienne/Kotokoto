@@ -80,10 +80,10 @@ class KeyboardTest {
         sitsJustAboveKeyboard(field("Étape 6"), hasText("Ajouter une étape"))
         compose.activity.capture("etape-clavier-clair")
         fills("Étape 6", "Servir")
-        waits(700)
+        taps("Ajouter une étape")
         sees("Annuler")
         val message = node(hasText("Annuler")).positionInRoot.y
-        val step = node(field("Étape 6"))
+        val step = node(field("Étape 7"))
         assertTrue(step.positionInRoot.y + step.size.height <= message)
     }
 
@@ -96,5 +96,17 @@ class KeyboardTest {
         seesNot("Enregistrer")
         keyboard(open = false)
         sees("Enregistrer")
+    }
+
+    @Test
+    fun `US-04 ranger le clavier enregistre le texte`() = with(person) {
+        has(tartiflette)
+        opensRecipe("Tartiflette")
+        taps("Modifier")
+        fills("Note", "Bien chaud.")
+        keyboard(open = true)
+        seesNot("Modification enregistrée")
+        keyboard(open = false)
+        sees("Modification enregistrée")
     }
 }
