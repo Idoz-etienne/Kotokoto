@@ -169,18 +169,27 @@ private fun OutcomeRow(content: @Composable RowScope.() -> Unit) {
 
 /** En bas d'une recette : l'envoyer seule, dans un fichier que Kotokoto sait lire. */
 @Composable
-fun SendRecipeButton(recipe: Recipe, export: RecipeExport) {
+fun SendRecipe(recipe: Recipe, export: RecipeExport) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var failed by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SecondaryButton(stringResource(R.string.send_recipe), {
-            scope.launch {
-                val chooser = export.sendRecipe(recipe)
-                failed = chooser == null
-                chooser?.let(context::startActivity)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionTitle(stringResource(R.string.send_recipe))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) {
+                SecondaryButton(stringResource(R.string.send_text), { context.startActivity(export.sendText(recipe)) }, icon = R.drawable.ic_send)
             }
-        }, icon = R.drawable.ic_send)
+            Box(Modifier.weight(1f)) {
+                SecondaryButton(stringResource(R.string.send_file), {
+                    scope.launch {
+                        val chooser = export.sendRecipe(recipe)
+                        failed = chooser == null
+                        chooser?.let(context::startActivity)
+                    }
+                }, icon = R.drawable.ic_file)
+            }
+        }
+        Text(stringResource(R.string.send_help), color = Kotokoto.colors.textSecondary, fontSize = 13.sp, lineHeight = 18.sp)
         if (failed) OutcomeLine(Outcome.FAILED)
     }
 }

@@ -1,5 +1,10 @@
 # Historique
 
+## 0.10.2
+
+- Une recette s'envoie en texte ou en fichier, avec deux boutons : WhatsApp ignore le texte joint à un fichier.
+- Le geste et le bouton retour d'Android changent aussi de page sans effet.
+
 ## 0.10.1
 
 - « Envoyer cette recette » transmet le texte et le fichier ensemble aussi aux apps qui ne lisaient que le fichier.

@@ -151,9 +151,9 @@ class ExportTest {
         has(tartiflette, *others)
         taps("Tartiflette")
         sees("Note")
-        scrollsTo("Envoyer cette recette")
+        scrollsTo("Le texte se lit partout. Le fichier s’ajoute à un autre carnet Kotokoto.")
         compose.activity.capture("recette-envoyer-clair")
-        scrollsAndTaps("Envoyer cette recette")
+        scrollsAndTaps("Fichier")
         val send = sent()
         val (name, text) = fileOf(send)
         assertEquals("kotokoto-tartiflette.json", name)
@@ -193,10 +193,22 @@ class ExportTest {
     }
 
     @Test
+    fun `US-10 le texte part seul, sans fichier`() = with(person) {
+        has(tartiflette)
+        taps("Tartiflette")
+        scrollsAndTaps("Texte")
+        val send = sent()
+        assertEquals("text/plain", send.type)
+        assertEquals("Tartiflette", send.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertTrue(send.getStringExtra(Intent.EXTRA_TEXT)!!.contains("1. Cuire les pommes de terre"))
+        assertNull(IntentCompat.getParcelableExtra(send, Intent.EXTRA_STREAM, Uri::class.java))
+    }
+
+    @Test
     fun `US-10 le message d une recette au titre seul n a pas de rubrique vide`() = with(person) {
         has(tartiflette.copy(from = "", servings = null, prepMinutes = null, cookMinutes = null, ingredients = emptyList(), steps = emptyList(), note = ""))
         taps("Tartiflette")
-        scrollsAndTaps("Envoyer cette recette")
+        scrollsAndTaps("Fichier")
         assertEquals("Tartiflette", sent().getStringExtra(Intent.EXTRA_TEXT))
     }
 
