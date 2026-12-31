@@ -1,4 +1,4 @@
-package app.kotokoto.trial
+package app.kotokoto.dictation
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec

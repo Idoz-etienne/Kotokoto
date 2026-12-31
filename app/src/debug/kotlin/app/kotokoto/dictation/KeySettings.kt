@@ -1,4 +1,4 @@
-package app.kotokoto.trial
+package app.kotokoto.dictation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -52,8 +52,8 @@ import app.kotokoto.ui.TextLink
 
 /** La clé Gemini, dans les réglages : la saisir, la changer, la supprimer. */
 @Composable
-fun KeySettings(trial: Trial, onTutorial: () -> Unit) {
-    val ending by trial.keyEnding.collectAsStateWithLifecycle()
+fun KeySettings(dictations: Dictations, onTutorial: () -> Unit) {
+    val ending by dictations.keyEnding.collectAsStateWithLifecycle()
     // Gardé pendant le tuto : « Coller ma clé » ramène au champ.
     var changing by rememberSaveable { mutableStateOf(false) }
     var unchecked by remember { mutableStateOf(false) }
@@ -64,7 +64,7 @@ fun KeySettings(trial: Trial, onTutorial: () -> Unit) {
         val saved = ending
         if (saved == null || changing) {
             Card {
-                KeyForm(trial, saved, onTutorial, onCancel = { changing = false }, onDelete = { deleting = true }) { checked ->
+                KeyForm(dictations, saved, onTutorial, onCancel = { changing = false }, onDelete = { deleting = true }) { checked ->
                     changing = false
                     unchecked = !checked
                 }
@@ -84,7 +84,7 @@ fun KeySettings(trial: Trial, onTutorial: () -> Unit) {
                 deleting = false
                 changing = false
                 unchecked = false
-                trial.deleteKey()
+                dictations.deleteKey()
             }
         }
     }
@@ -93,7 +93,7 @@ fun KeySettings(trial: Trial, onTutorial: () -> Unit) {
 /** [current] est la fin de la clé à remplacer, `null` s'il n'y en a pas encore. */
 @Composable
 private fun KeyForm(
-    trial: Trial,
+    dictations: Dictations,
     current: String?,
     onTutorial: () -> Unit,
     onCancel: () -> Unit,
@@ -108,7 +108,7 @@ private fun KeyForm(
     fun save() {
         if (checking) return
         checking = true
-        trial.saveKey(typed) { result ->
+        dictations.saveKey(typed) { result ->
             checking = false
             when (result) {
                 KeyResult.INCOMPLETE -> problem = R.string.key_incomplete

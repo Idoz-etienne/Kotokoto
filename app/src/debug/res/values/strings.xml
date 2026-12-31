@@ -8,11 +8,6 @@
     <string name="open_settings">Ouvrir les réglages</string>
     <string name="later">Plus tard</string>
 
-    <string name="trial_title">Essai de dictée</string>
-    <string name="trial_intro">Dictez 10 recettes que vous connaissez bien. Il en reste %1$d. Vos dictées ne vont pas encore dans votre carnet.</string>
-    <string name="trial_intro_done">Les 10 dictées sont faites, merci. Le bilan est en bas de la page.</string>
-    <string name="trial_privacy">Pour cet essai, l’enregistrement de votre voix part chez Google (Gemini), qui met la recette en forme. Le reste de votre carnet reste sur ce téléphone.</string>
-
     <string name="dictation">Dictée</string>
     <string name="key">Clé Gemini</string>
     <string name="key_why">Avec une clé Gemini, gratuite, vous pouvez dicter vos recettes.</string>
@@ -49,48 +44,6 @@
     <string name="key_no_browser">Aucun navigateur ne s’est ouvert. Dans le vôtre, allez sur %1$s.</string>
     <string name="key_address" translatable="false">https://aistudio.google.com/apikey</string>
 
-    <string name="trial_dictations">Vos dictées</string>
-    <string name="kind_plain">Sans interruption</string>
-    <string name="kind_noisy">Cuisine bruyante</string>
-    <string name="kind_short_pause">Pause courte</string>
-    <string name="kind_long_pause">Pause longue</string>
-    <string name="kind_app_closed">App fermée</string>
-    <string name="kind_call">Appel entrant</string>
-    <string name="kind_count">%1$d sur %2$d</string>
-    <string name="kind_done">Faite</string>
-    <string name="kind_todo">À faire</string>
-    <string name="kind_paused">En pause</string>
-    <string name="kind_to_review">Avis à donner</string>
-    <string name="trial_start">Commencer une dictée</string>
-    <string name="trial_continue">Continuer la dictée</string>
-    <string name="trial_summary">Bilan</string>
-    <string name="trial_summary_line">Ingrédients justes : %1$s sur 10\nQuantités inventées : %2$d\nPassages perdus : %3$d\nCorrection : %4$s min en moyenne\nAvis donnés : %5$d</string>
-
-    <string name="tip_plain">Racontez la recette comme à un proche, avec les quantités.</string>
-    <string name="tip_noisy">Laissez la hotte ou la radio allumée, puis racontez la recette.</string>
-    <string name="tip_short_pause">Pendant la recette, mettez en pause quelques secondes, puis reprenez.</string>
-    <string name="tip_long_pause">Pendant la recette, mettez en pause plus de 5 minutes, puis reprenez.</string>
-    <string name="tip_app_closed">Mettez en pause, fermez l’app, puis rouvrez-la et reprenez votre dictée.</string>
-    <string name="tip_call">Faites-vous appeler pendant la recette, puis reprenez.</string>
-
-    <string name="rec_ready">Quand vous voulez</string>
-    <string name="rec_listening">Je vous écoute</string>
-    <string name="rec_paused">En pause</string>
-    <string name="rec_limit">10 minutes atteintes</string>
-    <string name="rec_max">sur 10 minutes au maximum</string>
-    <string name="rec_paused_text">Prenez votre temps. Ce que vous avez dicté est gardé sur ce téléphone.</string>
-    <string name="rec_limit_text">Tout est gardé. Terminez pour voir la recette.</string>
-    <string name="rec_start">Commencer</string>
-    <string name="rec_pause">Mettre en pause</string>
-    <string name="rec_resume">Reprendre</string>
-    <string name="rec_finish">Terminer</string>
-    <string name="rec_permission">Pour vous écouter, Kotokoto a besoin du micro. Autorisez-le, puis touchez « Commencer ».</string>
-    <string name="rec_unavailable">Le micro est occupé par une autre app. Réessayez dans un instant.</string>
-    <string name="rec_open_settings">Ouvrir les réglages</string>
-
-    <string name="result_listening">Gemini écoute votre dictée et met la recette en forme.</string>
-    <string name="result_to_complete">À compléter</string>
-    <string name="result_retry">Réessayer</string>
     <string name="fail_no_key">Saisissez votre clé Gemini dans les réglages, puis réessayez. Votre dictée est gardée.</string>
     <string name="fail_key">Google n’accepte pas cette clé. Vérifiez-la dans Google AI Studio ou changez-la dans les réglages, puis réessayez.</string>
     <string name="fail_daily_limit">Le nombre de demandes gratuites du jour est atteint. Votre dictée est gardée, réessayez demain matin.</string>
@@ -101,13 +54,60 @@
     <string name="fail_unreadable">La réponse est arrivée incomplète. Vous pouvez réessayer.</string>
     <string name="fail_other">Gemini n’a pas pu répondre. Vous pouvez réessayer.</string>
 
-    <string name="review_title">Votre avis</string>
-    <string name="review_right">Ingrédients justes, sur %1$d</string>
-    <string name="review_invented">Quantité inventée ?</string>
-    <string name="review_lost">Passage perdu ?</string>
-    <string name="review_time">Temps de correction estimé</string>
-    <string name="review_missing">Répondez aux quatre questions pour enregistrer votre avis.</string>
-    <string name="review_save">Enregistrer mon avis</string>
-    <string name="yes">Oui</string>
-    <string name="no">Non</string>
+    <string name="intro_title">Avant de dicter</string>
+    <string name="intro_text">Vous racontez, Gemini écrit la recette, vous relisez.</string>
+    <string name="intro_voice">Votre voix part chez Google</string>
+    <string name="intro_voice_text">L’enregistrement est envoyé à Gemini avec votre clé, pour être mis en forme.</string>
+    <string name="intro_notebook">Votre carnet reste ici</string>
+    <string name="intro_notebook_text">Vos autres recettes ne sont pas envoyées à Gemini.</string>
+    <string name="intro_control">Vous gardez la main</string>
+    <string name="intro_control_text">Rien n’entre dans le carnet avant que vous touchiez « Enregistrer ».</string>
+    <string name="intro_continue">J’ai compris, continuer</string>
+
+    <string name="rec_title">Nouvelle dictée</string>
+    <string name="rec_ready">Quand vous voulez</string>
+    <string name="rec_ready_text">Racontez la recette comme à un proche : le titre, les ingrédients avec les quantités, puis les étapes.</string>
+    <string name="rec_listening">Je vous écoute</string>
+    <string name="rec_listening_text">Une hésitation, un oubli ? Corrigez-vous à voix haute, Gemini comprendra.</string>
+    <string name="rec_paused">En pause</string>
+    <string name="rec_paused_text">Prenez votre temps. Ce que vous avez dicté est gardé sur ce téléphone.</string>
+    <string name="rec_limit">10 minutes atteintes</string>
+    <string name="rec_limit_text">Tout est gardé. Terminez pour voir la recette.</string>
+    <string name="rec_max">sur 10 minutes au maximum</string>
+    <string name="rec_max_reached">c’est la durée maximale</string>
+    <string name="rec_start">Commencer</string>
+    <string name="rec_pause">Mettre en pause</string>
+    <string name="rec_resume">Reprendre</string>
+    <string name="rec_finish">Terminer</string>
+    <string name="rec_unavailable">Le micro est occupé par une autre app. Réessayez dans un instant.</string>
+    <string name="rec_denied">Le micro n’est pas autorisé</string>
+    <string name="rec_denied_text">Pour vous écouter, Kotokoto a besoin du micro. Dans les réglages du téléphone, ouvrez « Autorisations », puis « Microphone ».</string>
+    <string name="rec_open_settings">Ouvrir les réglages du téléphone</string>
+    <string name="rec_write">Écrire la recette</string>
+
+    <string name="leave_title">Garder cette dictée ?</string>
+    <string name="leave_text">Vous avez dicté %1$s. Gardée, elle vous attendra sur l’accueil.</string>
+    <string name="leave_continue">Continuer la dictée</string>
+    <string name="leave_keep">Garder pour plus tard</string>
+    <string name="dictation_delete">Supprimer la dictée</string>
+
+    <string name="kept_card">Dictée en attente</string>
+    <string name="kept_open">Ouvrir</string>
+    <string name="kept_today">Aujourd’hui à %1$s</string>
+    <string name="kept_yesterday">Hier à %1$s</string>
+    <string name="kept_other_day">Le %1$s à %2$s</string>
+    <string name="kept_title">Une dictée vous attend</string>
+    <string name="kept_text_today">Kotokoto garde une dictée à la fois. Ouvrez celle de %1$s, ou supprimez-la pour en commencer une autre.</string>
+    <string name="kept_text_other_day">Kotokoto garde une dictée à la fois. Ouvrez celle du %1$s, ou supprimez-la pour en commencer une autre.</string>
+    <string name="kept_open_dictation">Ouvrir la dictée</string>
+    <string name="kept_replace">Supprimer et recommencer</string>
+
+    <string name="draft_title">Votre dictée</string>
+    <string name="draft_formatting">Gemini écoute votre dictée et met la recette en forme.</string>
+    <string name="draft_read_only">Voici ce que Gemini a compris. Avec la prochaine version, vous pourrez corriger cette recette et l’enregistrer dans votre carnet.</string>
+    <string name="draft_to_complete">À compléter</string>
+    <string name="draft_retry">Réessayer</string>
+    <string name="draft_keep">Garder la dictée</string>
+    <string name="draft_delete_title">Supprimer cette dictée ?</string>
+    <string name="draft_delete_text">L’enregistrement et la recette mise en forme seront effacés de ce téléphone.</string>
 </resources>

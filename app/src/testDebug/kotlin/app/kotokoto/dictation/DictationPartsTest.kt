@@ -1,7 +1,5 @@
-package app.kotokoto.trial
+package app.kotokoto.dictation
 
-import app.kotokoto.core.dictation.DraftIngredient
-import app.kotokoto.core.dictation.DraftRecipe
 import app.kotokoto.core.dictation.FailureReason
 import app.kotokoto.core.dictation.GeminiAnswer
 import app.kotokoto.core.dictation.Voice
@@ -18,7 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-class TrialPartsTest {
+class DictationPartsTest {
 
     @get:Rule
     val files = TemporaryFolder()
@@ -83,25 +81,5 @@ class TrialPartsTest {
         assertEquals(FailureReason.KEY_REFUSED, runBlocking { checker.check("ma-cle") })
         server.stop(0)
         assertEquals(FailureReason.NO_NETWORK, runBlocking { checker.check("ma-cle") })
-    }
-
-    @Test
-    fun `US-06 le bilan ramene chaque dictee sur 10`() {
-        fun dictation(ingredients: Int, review: Review) = Dictation(
-            "d$ingredients", Kind.PLAIN, 0, finished = true,
-            answers = Answers(
-                VoiceResult(
-                    DraftRecipe(null, null, null, null, null, List(ingredients) { DraftIngredient("i$it", null, null) }, emptyList(), null),
-                    review = review,
-                ),
-            ),
-        )
-        val all = listOf(
-            dictation(4, Review(4, invented = false, lost = false, minutes = 1)),
-            dictation(5, Review(4, invented = true, lost = false, minutes = 2)),
-        )
-        assertEquals(Summary(2, 9.0, 1, 0, 1.5), all.summary())
-        assertEquals(null, emptyList<Dictation>().summary())
-        assertEquals(10, Kind.entries.sumOf { it.target })
     }
 }

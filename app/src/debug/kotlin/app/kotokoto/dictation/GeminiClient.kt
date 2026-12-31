@@ -1,4 +1,4 @@
-package app.kotokoto.trial
+package app.kotokoto.dictation
 
 import app.kotokoto.core.dictation.Voice
 import app.kotokoto.core.dictation.FailureReason

@@ -23,7 +23,13 @@ class Settings(context: Context) {
         _theme.value = choice
     }
 
+    /** L'écran « Avant de dicter » a été lu : il ne revient plus. */
+    var dictationExplained: Boolean
+        get() = preferences.getBoolean(DICTATION_EXPLAINED, false)
+        set(value) = preferences.edit { putBoolean(DICTATION_EXPLAINED, value) }
+
     private companion object {
         const val THEME = "theme"
+        const val DICTATION_EXPLAINED = "dictation_explained"
     }
 }

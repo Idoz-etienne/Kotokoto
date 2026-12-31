@@ -1,5 +1,16 @@
 # Historique
 
+## 0.12.0
+
+Dans l'app de test seulement :
+
+- « Dicter une recette » ouvre la vraie dictée, à la place de l'essai. Un écran explique une seule fois ce qui part chez Google.
+- Toucher le rond commence la dictée, la met en pause ou la reprend, comme le bouton du bas.
+- Quitter une dictée demande s'il faut la continuer, la garder ou la supprimer. Une dictée gardée se retrouve sur l'accueil, même après la fermeture de l'app.
+- Une seule dictée est gardée à la fois.
+- Micro refusé : l'app explique comment l'autoriser et propose d'écrire la recette.
+- La recette tirée de la dictée se lit, mais ne s'enregistre pas encore dans le carnet.
+
 ## 0.11.4
 
 - L'app de test s'appelle « Kotokoto test » sur le téléphone.

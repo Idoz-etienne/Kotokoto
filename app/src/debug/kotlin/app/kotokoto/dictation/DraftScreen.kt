@@ -1,20 +1,13 @@
-package app.kotokoto.trial
+package app.kotokoto.dictation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -22,19 +15,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,25 +31,24 @@ import app.kotokoto.R
 import app.kotokoto.core.dictation.DraftRecipe
 import app.kotokoto.core.dictation.FailureReason
 import app.kotokoto.ui.Card
-import app.kotokoto.ui.FieldShape
+import app.kotokoto.ui.DangerButton
 import app.kotokoto.ui.Kotokoto
-import app.kotokoto.ui.LabeledField
-import app.kotokoto.ui.PrimaryButton
+import app.kotokoto.ui.Popup
 import app.kotokoto.ui.ScreenFrame
 import app.kotokoto.ui.ScreenHeader
 import app.kotokoto.ui.SecondaryButton
 import app.kotokoto.ui.SectionTitle
 
+/** Ce que Gemini a tiré de la dictée, à lire seulement : la relecture et l'enregistrement viendront à la place. */
 @Composable
-fun ResultScreen(trial: Trial, id: String, onBack: () -> Unit) {
-    val dictations by trial.store.dictations.collectAsStateWithLifecycle()
-    val running by trial.running.collectAsStateWithLifecycle()
-    val dictation = dictations.firstOrNull { it.id == id } ?: return
-    val result = dictation.result
-    val recipe = result?.recipe
+fun DraftScreen(dictations: Dictations, onBack: () -> Unit) {
+    val dictation by dictations.current.collectAsStateWithLifecycle()
+    val formatting by dictations.formatting.collectAsStateWithLifecycle()
+    var deleting by remember { mutableStateOf(false) }
+    val recipe = dictation?.recipe
 
     // Un traitement coupé par la fermeture de l'app reprend tout seul. Un échec attend « Réessayer ».
-    LaunchedEffect(id) { if (result?.failure == null) trial.process(id) }
+    LaunchedEffect(Unit) { if (dictation?.failure == null) dictations.format() }
 
     ScreenFrame {
         Column(
@@ -69,22 +56,30 @@ fun ResultScreen(trial: Trial, id: String, onBack: () -> Unit) {
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
         ) {
-            ScreenHeader(recipe?.title ?: stringResource(dictation.kind.title), onBack)
+            ScreenHeader(recipe?.title ?: stringResource(R.string.draft_title), onBack)
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 when {
                     recipe != null -> {
+                        Message(stringResource(R.string.draft_read_only))
                         Draft(recipe)
-                        ReviewForm(recipe.ingredients.size, result.review) { review ->
-                            trial.review(id, review)
-                            onBack()
-                        }
                     }
-                    id in running -> Message(stringResource(R.string.result_listening))
+                    formatting -> Message(stringResource(R.string.draft_formatting))
                     else -> {
-                        Message(stringResource(failureText(result?.failure)))
-                        SecondaryButton(stringResource(R.string.result_retry), { trial.process(id) })
+                        Message(stringResource(failureText(dictation?.failure)))
+                        SecondaryButton(stringResource(R.string.draft_retry), dictations::format)
                     }
                 }
+                DangerButton(stringResource(R.string.dictation_delete)) { deleting = true }
+            }
+        }
+    }
+    if (deleting) {
+        Popup(stringResource(R.string.draft_delete_title), stringResource(R.string.draft_delete_text), { deleting = false }) {
+            SecondaryButton(stringResource(R.string.draft_keep), { deleting = false })
+            DangerButton(stringResource(R.string.dictation_delete)) {
+                deleting = false
+                dictations.delete()
+                onBack()
             }
         }
     }
@@ -131,7 +126,7 @@ private fun Draft(recipe: DraftRecipe) {
                             )
                             if (ingredient.quantity == null) {
                                 Text(
-                                    stringResource(R.string.result_to_complete),
+                                    stringResource(R.string.draft_to_complete),
                                     Modifier
                                         .border(1.dp, colors.border, RoundedCornerShape(10.dp))
                                         .padding(horizontal = 9.dp, vertical = 3.dp),
@@ -199,98 +194,5 @@ private fun Others(recipe: DraftRecipe) {
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ReviewForm(ingredients: Int, saved: Review?, onSave: (Review) -> Unit) {
-    val colors = Kotokoto.colors
-    var right by rememberSaveable { mutableStateOf(saved?.rightIngredients?.toString().orEmpty()) }
-    var invented by rememberSaveable { mutableStateOf(saved?.invented) }
-    var lost by rememberSaveable { mutableStateOf(saved?.lost) }
-    var minutes by rememberSaveable { mutableStateOf(saved?.minutes?.toString().orEmpty()) }
-    var incomplete by rememberSaveable { mutableStateOf(false) }
-    val number = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
-
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle(stringResource(R.string.review_title))
-        LabeledField(
-            stringResource(R.string.review_right, ingredients),
-            right,
-            { text -> right = text.filter { it in '0'..'9' }.take(2).toIntOrNull()?.coerceAtMost(ingredients)?.toString().orEmpty() },
-            keyboardOptions = number,
-        )
-        YesNo(R.string.review_invented, invented) { invented = it }
-        YesNo(R.string.review_lost, lost) { lost = it }
-        LabeledField(
-            stringResource(R.string.review_time),
-            minutes,
-            { text -> minutes = text.filter { it in '0'..'9' }.take(2) },
-            keyboardOptions = number.copy(imeAction = ImeAction.Done),
-        )
-        if (incomplete) Text(stringResource(R.string.review_missing), color = colors.error, fontSize = 13.sp, lineHeight = 18.sp)
-        PrimaryButton(stringResource(R.string.review_save), {
-            val rightValue = right.toIntOrNull()
-            val minutesValue = minutes.toIntOrNull()
-            val inventedValue = invented
-            val lostValue = lost
-            if (rightValue == null || minutesValue == null || inventedValue == null || lostValue == null) {
-                incomplete = true
-            } else {
-                onSave(Review(rightValue, inventedValue, lostValue, minutesValue))
-            }
-        })
-    }
-}
-
-@Composable
-private fun YesNo(question: Int, answer: Boolean?, onAnswer: (Boolean) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(question), Modifier.weight(1f), color = Kotokoto.colors.text, fontSize = 16.sp, lineHeight = 21.sp)
-        Box(Modifier.width(124.dp)) {
-            Segments(
-                listOf(stringResource(R.string.yes), stringResource(R.string.no)),
-                when (answer) {
-                    true -> 0
-                    false -> 1
-                    null -> -1
-                },
-            ) { onAnswer(it == 0) }
-        }
-    }
-}
-
-@Composable
-private fun Segments(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(Kotokoto.colors.chip, FieldShape)
-            .padding(2.dp),
-    ) {
-        labels.forEachIndexed { index, label -> Segment(label, index == selected) { onSelect(index) } }
-    }
-}
-
-@Composable
-private fun RowScope.Segment(label: String, on: Boolean, onClick: () -> Unit) {
-    val colors = Kotokoto.colors
-    val shape = RoundedCornerShape(10.dp)
-    Box(
-        Modifier
-            .weight(1f)
-            .clip(shape)
-            .background(if (on) colors.card else Color.Transparent)
-            .border(1.dp, if (on) colors.textSecondary else Color.Transparent, shape)
-            .selectable(on, role = Role.Tab, onClick = onClick)
-            .heightIn(min = 44.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            color = if (on) colors.text else colors.textSecondary,
-            fontSize = 14.sp,
-            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-        )
     }
 }
