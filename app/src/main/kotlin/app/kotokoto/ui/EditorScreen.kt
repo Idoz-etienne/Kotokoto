@@ -1,6 +1,7 @@
 package app.kotokoto.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,12 +10,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,14 +28,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,12 +66,22 @@ import app.kotokoto.core.Recipe
 import app.kotokoto.core.RecipeText
 import app.kotokoto.core.Step
 import app.kotokoto.core.Units
+import kotlinx.coroutines.flow.collectLatest
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditorScreen(state: EditorState, model: EditorViewModel) {
     BackHandler { model.back() }
     val scroll = rememberScrollState()
     LaunchedEffect(state.titleMissing) { if (state.titleMissing && state.isNew) scroll.animateScrollTo(0) }
+
+    // Clavier ouvert : tout l'espace va à la saisie, et rien ne la recouvre.
+    val typing = WindowInsets.isImeVisible
+    val undo: @Composable (Modifier) -> Unit = { modifier ->
+        MessageBar(stringResource(R.string.change_saved), modifier) {
+            TextLink(stringResource(R.string.undo), model::undo, color = Kotokoto.colors.onButton, underline = true)
+        }
+    }
 
     ScreenFrame {
         Box(Modifier.weight(1f)) {
@@ -70,15 +91,12 @@ fun EditorScreen(state: EditorState, model: EditorViewModel) {
                     .verticalScroll(scroll),
             ) {
                 ScreenHeader(stringResource(if (state.isNew) R.string.new_recipe else R.string.edit_recipe), model::back)
-                if (!state.loading) Form(state, model)
+                if (!state.loading) Form(state, model, scroll)
             }
-            if (state.canUndo) {
-                MessageBar(stringResource(R.string.change_saved), Modifier.align(Alignment.BottomCenter)) {
-                    TextLink(stringResource(R.string.undo), model::undo, color = Kotokoto.colors.onButton, underline = true)
-                }
-            }
+            if (state.canUndo && !typing) undo(Modifier.align(Alignment.BottomCenter))
         }
-        if (state.isNew) BottomBar { PrimaryButton(stringResource(R.string.save), model::save) }
+        if (state.canUndo && typing) undo(Modifier.padding(top = 8.dp))
+        if (state.isNew && !typing) BottomBar { PrimaryButton(stringResource(R.string.save), model::save) }
     }
 
     when (state.asking) {
@@ -89,7 +107,7 @@ fun EditorScreen(state: EditorState, model: EditorViewModel) {
 }
 
 @Composable
-private fun Form(state: EditorState, model: EditorViewModel) {
+private fun Form(state: EditorState, model: EditorViewModel, scroll: ScrollState) {
     val recipe = state.recipe
     val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next)
     Column(
@@ -125,8 +143,8 @@ private fun Form(state: EditorState, model: EditorViewModel) {
                 model.edit { it.copy(cookMinutes = v) }
             }
         }
-        IngredientsSection(state, model)
-        StepsSection(recipe, state.openItem, model)
+        IngredientsSection(state, model, scroll)
+        StepsSection(recipe, state.openItem, model, scroll)
         LabeledField(
             stringResource(R.string.note),
             recipe.note,
@@ -182,7 +200,7 @@ private class Suffix(private val suffix: String) : VisualTransformation {
 }
 
 @Composable
-private fun IngredientsSection(state: EditorState, model: EditorViewModel) {
+private fun IngredientsSection(state: EditorState, model: EditorViewModel, scroll: ScrollState) {
     val recipe = state.recipe
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.ingredients))
@@ -191,7 +209,7 @@ private fun IngredientsSection(state: EditorState, model: EditorViewModel) {
                 Box(Modifier.padding(vertical = 4.dp)) {
                     ReorderableColumn(recipe.ingredients, { it.id }, model::moveIngredient) { _, ingredient, handle ->
                         if (ingredient.id == state.openItem) {
-                            IngredientEditor(ingredient, state, model)
+                            IngredientEditor(ingredient, state, model, scroll)
                         } else {
                             val line = RecipeText.ingredientLine(ingredient)
                             ItemRow(
@@ -211,7 +229,10 @@ private fun IngredientsSection(state: EditorState, model: EditorViewModel) {
 }
 
 @Composable
-private fun StepsSection(recipe: Recipe, openItem: String?, model: EditorViewModel) {
+private fun StepsSection(recipe: Recipe, openItem: String?, model: EditorViewModel, scroll: ScrollState) {
+    var linkHeight by remember { mutableIntStateOf(0) }
+    // La marge de la carte, puis l'espace avant le lien.
+    val linkGap = with(LocalDensity.current) { 12.dp.roundToPx() }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.steps))
         if (recipe.steps.isNotEmpty()) {
@@ -220,7 +241,7 @@ private fun StepsSection(recipe: Recipe, openItem: String?, model: EditorViewMod
                     ReorderableColumn(recipe.steps, { it.id }, model::moveStep) { index, step, handle ->
                         val name = stringResource(R.string.step_number, index + 1)
                         if (step.id == openItem) {
-                            StepEditor(name, step, model::change) { model.open(null) }
+                            StepEditor(name, step, scroll, if (index == recipe.steps.lastIndex) linkHeight + linkGap else 0, model::change) { model.open(null) }
                         } else {
                             ItemRow(
                                 buildAnnotatedString {
@@ -237,7 +258,7 @@ private fun StepsSection(recipe: Recipe, openItem: String?, model: EditorViewMod
                 }
             }
         }
-        TextLink(stringResource(R.string.add_step), model::addStep, icon = R.drawable.ic_plus)
+        TextLink(stringResource(R.string.add_step), model::addStep, Modifier.onSizeChanged { linkHeight = it.height }, icon = R.drawable.ic_plus)
     }
 }
 
@@ -264,10 +285,31 @@ private fun ItemRow(text: AnnotatedString, name: String, handle: Modifier, onOpe
     }
 }
 
+/** Le bloc en cours de saisie. Il remonte en entier au-dessus du clavier, avec les [below] pixels qui le suivent. */
 @Composable
-private fun EditorBlock(content: @Composable () -> Unit) {
+private fun EditorBlock(scroll: ScrollState, below: Int = 0, content: @Composable () -> Unit) {
+    val requester = remember { BringIntoViewRequester() }
+    var focused by remember { mutableStateOf(false) }
+    var height by remember { mutableIntStateOf(0) }
+    LaunchedEffect(scroll, below) {
+        var before = Triple(false, 0, 0)
+        snapshotFlow { Triple(focused, height, scroll.viewportSize) }.collectLatest { now ->
+            val (hadFocus, oldHeight, oldRoom) = before
+            before = now
+            val (hasFocus, newHeight, room) = now
+            // Un clavier qui se ferme ne fait pas bouger la page. Un texte plus grand que la place suit son curseur.
+            val needsRoom = !hadFocus || newHeight != oldHeight || room < oldRoom
+            if (hasFocus && needsRoom && newHeight in 1..room) {
+                val shown = if (newHeight + below <= room) newHeight + below else newHeight
+                requester.bringIntoView(Rect(0f, 0f, 1f, shown.toFloat()))
+            }
+        }
+    }
     Column(
         Modifier
+            .bringIntoViewRequester(requester)
+            .onFocusChanged { focused = it.hasFocus }
+            .onSizeChanged { height = it.height }
             .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp)
             .background(Kotokoto.colors.chip, FieldShape)
             .padding(12.dp),
@@ -276,14 +318,14 @@ private fun EditorBlock(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: EditorViewModel) {
+private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: EditorViewModel, scroll: ScrollState) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(ingredient.id) { focus.requestFocus() }
     val suggestions = state.units.forIngredient(ingredient.name, ingredient.unit)
     var writesUnit by rememberSaveable(ingredient.id) {
         mutableStateOf(ingredient.unit !in Units.all && ingredient.unit !in suggestions)
     }
-    EditorBlock {
+    EditorBlock(scroll) {
         LabeledField(
             stringResource(R.string.ingredient),
             ingredient.name,
@@ -332,10 +374,10 @@ private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: 
 }
 
 @Composable
-private fun StepEditor(name: String, step: Step, onChange: (Step) -> Unit, onDone: () -> Unit) {
+private fun StepEditor(name: String, step: Step, scroll: ScrollState, below: Int, onChange: (Step) -> Unit, onDone: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(step.id) { focus.requestFocus() }
-    EditorBlock {
+    EditorBlock(scroll, below) {
         LabeledField(
             name,
             step.text,

@@ -3,6 +3,8 @@
 ## 0.11.1
 
 - Toucher à côté d'un champ, ou une catégorie, ferme le clavier.
+- L'ingrédient ou l'étape en cours de saisie remonte en entier juste au-dessus du clavier. « Ajouter une étape » reste visible sous l'étape.
+- Clavier ouvert, « Enregistrer » se cache dans le formulaire pour laisser la place à la saisie.
 
 ## 0.11.0
 
