@@ -9,7 +9,7 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US-03 | Carnet vide, tri, résumé, lecture, champs vides cachés, textes des ingrédients et des durées | `NotebookTest`, `HomeScreenTest`, `RecipeTest`, `RecipeTextTest` |
 | US-04 | Enregistrement automatique, texte enregistré en quittant son champ, en rangeant le clavier ou en quittant l'app, « Annuler » 5 secondes, retour immédiat, titre effacé | `NotebookTest`, `KeyboardTest`, `AutoSaveTest` |
 | US-05 | Confirmation, suppression, correction en attente ignorée | `NotebookTest` |
-| US-06 | Pause, reprise, passage en arrière-plan, limite de 10 minutes, clé, une seule demande par dictée, limite du jour, échecs, avis et bilan | `TrialTest`, `TrialStoreTest`, `TrialPartsTest`, `GeminiMessagesTest` |
+| US-06 | App de test : explication montrée une fois, rond et boutons, pause, reprise, passage en arrière-plan, limite de 10 minutes, micro refusé ou occupé, quitter une dictée, une seule dictée gardée, dictée retrouvée après la fermeture, suppression pendant la mise en forme, une seule demande par dictée, limite du jour | `DictationTest`, `DictationStoreTest`, `DictationPartsTest`, `GeminiMessagesTest` |
 | US-06 | L'app publiée ne demande ni micro ni réseau | étape de la CI |
 | US-07 | Titre, ingrédient ou auteur, accents, majuscules et pluriel ignorés, raison affichée, aucun résultat, recherche gardée au retour, clavier fermé en touchant à côté | `RecipeSearchTest`, `SearchTest` |
 | US-08 | Catégories du carnet seulement, seules ou avec un mot, catégorie devenue vide | `RecipeSearchTest`, `SearchTest` |
@@ -18,9 +18,9 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US-11 | Aperçu, recettes nouvelles, connues et différentes, rien d'écrasé, même fichier importé deux fois, fichier illisible, trop récent ou disparu | `RecipeFileTest`, `RecipeImportTest`, `ImportTest` |
 | US-12 | Android sauvegarde le carnet et les réglages, rien d'autre | `ExportTest` |
 | US-13 | Thème comme le téléphone, clair ou sombre, choix gardé | `SettingsTest` |
-| US-14 | App de test : clé vérifiée, gardée, masquée, changée, supprimée après « Changer », guide pour l'obtenir, dictée grisée sans clé | `KeySettingsTest`, `TrialTest`, `TrialPartsTest`, `GeminiMessagesTest` |
+| US-14 | App de test : clé vérifiée, gardée, masquée, changée, supprimée après « Changer », guide pour l'obtenir, dictée grisée sans clé | `KeySettingsTest`, `DictationTest`, `DictationPartsTest`, `GeminiMessagesTest` |
 | US-23 | Liste des unités et noms complets, unité présélectionnée, unités liées, habitudes du carnet, choix à la main conservé, quantité en mots, autre unité, anciennes unités gardées, pluriel, saisie juste au-dessus du clavier | `KeyboardTest`, `IngredientFormTest`, `UnitSuggestionsTest`, `RecipeTextTest` |
-| US-24 | Ordre des catégories, Apéritif, anciennes recettes, saisies et dictées en Goûter gardées sans catégorie | `NotebookTest`, `RecipeRepositoryTest`, `RecipeDraftTest`, `TrialStoreTest` |
+| US-24 | Ordre des catégories, Apéritif, anciennes recettes, saisies et dictées en Goûter gardées sans catégorie | `NotebookTest`, `RecipeRepositoryTest`, `RecipeDraftTest`, `DictationStoreTest` |
 | US-25 | Réglages en un appui depuis l'accueil, avec l'export et l'import ; une page remplace l'autre sans effet, geste retour d'Android compris | `SettingsTest` |
 
 ## Non couvert par les tests
@@ -37,4 +37,4 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 - US-13 : écran de démarrage, qui suit toujours le téléphone, et lisibilité de la barre d'état.
 - US-14 : vraie vérification d'une clé par Google, chiffrement par le téléphone, ouverture du navigateur.
 - US-23 : place de la liste des unités à l'écran quand le clavier Samsung est ouvert.
-- US-06 : vrai micro, compression du son, chiffrement de la clé, vraies réponses de Gemini, appel entrant. Les tests utilisent des faux pour ces cinq points.
+- US-06 : vrai micro, demande d'autorisation d'Android et retour des réglages du téléphone, compression du son, chiffrement de la clé, vraies réponses de Gemini, appel entrant. Les tests utilisent des faux pour ces points.

@@ -1,4 +1,4 @@
-package app.kotokoto.trial
+package app.kotokoto.dictation
 
 import android.content.Intent
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -39,14 +39,11 @@ class KeySettingsTest {
 
     private fun uses(key: String?) {
         vault.key = key
-        Trials.set(
+        AppDictations.set(
             app,
-            Trial(
-                TrialStore(File(app.filesDir, "trial"), Clock.systemUTC()),
-                object : Recorder {
-                    override fun start(file: File, onStop: () -> Unit) = false
-                    override fun stop() = Unit
-                },
+            Dictations(
+                DictationStore(File(app.filesDir, "dictation"), Clock.systemUTC()),
+                FakeMic(available = false),
                 { error("aucune dictée ici") },
                 { _, _ -> GeminiAnswer.Failure(FailureReason.OTHER) },
                 { google },

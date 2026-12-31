@@ -1,4 +1,4 @@
-package app.kotokoto.trial
+package app.kotokoto.dictation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -8,7 +8,7 @@ import app.kotokoto.KotokotoApp
 import app.kotokoto.R
 import app.kotokoto.ui.PrimaryButton
 
-/** L'essai de dictée n'existe que dans l'app de test : ici, il n'y a que « Écrire une recette ». */
+/** La dictée n'existe que dans l'app de test : ici, il n'y a que « Écrire une recette ». */
 @Composable
 @Suppress("UNUSED_PARAMETER")
 fun HomeActions(app: KotokotoApp, settings: String, onWrite: () -> Unit, onOpen: (String) -> Unit) {
@@ -17,7 +17,11 @@ fun HomeActions(app: KotokotoApp, settings: String, onWrite: () -> Unit, onOpen:
 
 @Composable
 @Suppress("UNUSED_PARAMETER")
+fun homeNotice(app: KotokotoApp, onOpen: (String) -> Unit): (@Composable () -> Unit)? = null
+
+@Composable
+@Suppress("UNUSED_PARAMETER")
 fun DictationSettings(app: KotokotoApp, onOpen: (String) -> Unit) = Unit
 
 @Suppress("UNUSED_PARAMETER", "UnusedReceiverParameter")
-fun NavGraphBuilder.trialScreens(app: KotokotoApp, nav: NavHostController, onOpen: (String) -> Unit, onBack: () -> Unit) = Unit
+fun NavGraphBuilder.dictationScreens(app: KotokotoApp, nav: NavHostController, write: String, onBack: () -> Unit) = Unit

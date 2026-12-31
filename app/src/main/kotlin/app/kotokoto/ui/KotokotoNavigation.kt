@@ -23,9 +23,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.kotokoto.KotokotoApp
 import app.kotokoto.R
-import app.kotokoto.trial.DictationSettings
-import app.kotokoto.trial.HomeActions
-import app.kotokoto.trial.trialScreens
+import app.kotokoto.dictation.DictationSettings
+import app.kotokoto.dictation.HomeActions
+import app.kotokoto.dictation.dictationScreens
+import app.kotokoto.dictation.homeNotice
 import kotlinx.coroutines.delay
 
 /** Le nombre de recettes que l'import vient d'ajouter, annoncé sur l'accueil pendant [MESSAGE_MS]. */
@@ -74,6 +75,7 @@ fun KotokotoNavigation(app: KotokotoApp) {
                 onOpen = { nav.open(Route.recipe(it)) },
                 onSettings = { nav.open(Route.SETTINGS) },
                 message = if (imported > 0) pluralStringResource(R.plurals.import_done, imported, imported) else null,
+                notice = homeNotice(app) { nav.open(it) },
             ) {
                 HomeActions(app, Route.SETTINGS, onWrite = { nav.open(Route.NEW) }, onOpen = { nav.open(it) })
             }
@@ -105,7 +107,7 @@ fun KotokotoNavigation(app: KotokotoApp) {
             recipe?.let { RecipeScreen(it, app.export, onBack = { nav.back() }, onEdit = { nav.open(Route.edit(id)) }) }
         }
         composable(Route.NEW) { Editor(app, nav, recipeId = null) }
-        trialScreens(app, nav, onOpen = { nav.open(it) }, onBack = { nav.back() })
+        dictationScreens(app, nav, write = Route.NEW, onBack = { nav.back() })
         composable(Route.EDIT) { entry -> Editor(app, nav, entry.arguments?.getString("id").orEmpty()) }
     }
 }

@@ -1,4 +1,4 @@
-package app.kotokoto.trial
+package app.kotokoto.dictation
 
 class FakeVault(var key: String? = null) : KeyVault {
     override fun read() = key

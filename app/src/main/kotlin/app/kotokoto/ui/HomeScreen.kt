@@ -52,10 +52,11 @@ import app.kotokoto.core.RecipeText
 
 private const val HEADER = "header"
 private const val SEARCH = "search"
+private const val NOTICE = "notice"
 private const val CATEGORIES = "categories"
 private const val NOTHING = "nothing"
 
-/** [recipes] vaut `null` tant que le carnet n'est pas lu : rien ne clignote à l'ouverture. */
+/** [recipes] vaut `null` tant que le carnet n'est pas lu : rien ne clignote à l'ouverture. [notice] se place au-dessus des recettes. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
@@ -63,6 +64,7 @@ fun HomeScreen(
     onOpen: (String) -> Unit,
     onSettings: () -> Unit,
     message: String? = null,
+    notice: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -80,10 +82,11 @@ fun HomeScreen(
             if (recipes.isNullOrEmpty()) {
                 Column(Modifier.fillMaxSize()) {
                     HomeHeader(onSettings)
+                    if (notice != null && recipes != null) Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp)) { notice() }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (recipes != null) EmptyNotebook() }
                 }
             } else {
-                Notebook(recipes, query, { query = it }, category, { category = it }, clear, onOpen) { HomeHeader(onSettings) }
+                Notebook(recipes, query, { query = it }, category, { category = it }, clear, notice, onOpen) { HomeHeader(onSettings) }
             }
             if (message != null) MessageBar(message, Modifier.align(Alignment.BottomCenter))
         }
@@ -100,6 +103,7 @@ private fun Notebook(
     category: Category?,
     onCategory: (Category?) -> Unit,
     onClear: () -> Unit,
+    notice: (@Composable () -> Unit)?,
     onOpen: (String) -> Unit,
     header: @Composable () -> Unit,
 ) {
@@ -114,6 +118,7 @@ private fun Notebook(
     ) {
         item(HEADER) { Box(Modifier.padding(bottom = 8.dp)) { header() } }
         item(SEARCH) { SearchField(query, onQuery, Modifier.padding(horizontal = 20.dp)) }
+        if (notice != null) item(NOTICE) { Box(Modifier.padding(horizontal = 20.dp)) { notice() } }
         if (categories.isNotEmpty()) item(CATEGORIES) { CategoryFilter(categories, kept, onCategory) }
         if (found.isEmpty()) item(NOTHING) { NothingFound(query, onClear) }
         items(found, key = { it.recipe.id }) { RecipeCard(it.recipe, it.with) { onOpen(it.recipe.id) } }
