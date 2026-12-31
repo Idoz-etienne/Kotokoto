@@ -3,6 +3,7 @@ package app.kotokoto.dictation
 import android.util.AtomicFile
 import app.kotokoto.core.dictation.DraftRecipe
 import app.kotokoto.core.dictation.FailureReason
+import app.kotokoto.core.dictation.ReviewedDraft
 import java.io.File
 import java.io.IOException
 import java.time.Clock
@@ -22,6 +23,8 @@ data class Dictation(
     val finished: Boolean = false,
     val recipe: DraftRecipe? = null,
     val failure: FailureReason? = null,
+    /** La recette telle que la personne l'a laissée. Vide tant que la relecture n'a pas commencé. */
+    val review: ReviewedDraft? = null,
 )
 
 /**

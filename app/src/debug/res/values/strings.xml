@@ -103,11 +103,28 @@
     <string name="kept_replace">Supprimer et recommencer</string>
 
     <string name="draft_title">Votre dictée</string>
-    <string name="draft_formatting">Gemini écoute votre dictée et met la recette en forme.</string>
-    <string name="draft_read_only">Voici ce que Gemini a compris. Avec la prochaine version, vous pourrez corriger cette recette et l’enregistrer dans votre carnet.</string>
-    <string name="draft_to_complete">À compléter</string>
     <string name="draft_retry">Réessayer</string>
     <string name="draft_keep">Garder la dictée</string>
     <string name="draft_delete_title">Supprimer cette dictée ?</string>
-    <string name="draft_delete_text">L’enregistrement et la recette mise en forme seront effacés de ce téléphone.</string>
+    <string name="draft_delete_text">L’enregistrement sera effacé de ce téléphone.</string>
+
+    <string name="draft_formatting">Gemini met votre recette en forme</string>
+    <string name="draft_formatting_text">Vous pouvez utiliser votre carnet en attendant. La recette à relire vous attendra sur l’accueil.</string>
+    <string name="draft_leave">Retourner au carnet</string>
+    <string name="draft_listen">Écouter la dictée</string>
+    <string name="draft_length">Durée : %1$s</string>
+    <string name="draft_heard">%1$s sur %2$s</string>
+
+    <string name="dictate_formatting">Indisponible pendant la mise en forme</string>
+    <string name="dictation_of">Votre dictée de %1$s</string>
+    <string name="formatting_card">Mise en forme en cours</string>
+    <string name="formatting_open">Voir</string>
+    <string name="formatting_title">Une recette est en préparation</string>
+    <string name="formatting_text">Gemini met en forme votre dictée de %1$s. Vous pourrez dicter la suivante après l’avoir relue.</string>
+    <string name="formatting_ok">J’ai compris</string>
+    <string name="review_card">Recette à relire</string>
+    <string name="review_open">Relire</string>
+    <string name="review_waiting">Une recette vous attend</string>
+    <string name="kept_text_review">Kotokoto garde une dictée à la fois. Relisez « %1$s », ou supprimez-la pour en commencer une autre.</string>
+    <string name="kept_text_untitled">Kotokoto garde une dictée à la fois. Relisez cette recette, ou supprimez-la pour en commencer une autre.</string>
 </resources>

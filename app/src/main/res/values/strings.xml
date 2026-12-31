@@ -169,6 +169,20 @@
     <string name="quit_text_untitled">Elle n’est pas encore dans votre carnet.</string>
     <string name="quit_continue">Continuer la saisie</string>
     <string name="quit_discard">Quitter sans enregistrer</string>
+    <string name="review_recipe">Relire la recette</string>
+    <string name="review_continue">Continuer la relecture</string>
+    <string name="review_later">Garder pour plus tard</string>
+    <string name="review_discard">Supprimer le brouillon et la dictée</string>
+    <string name="to_complete">À compléter</string>
+    <string name="missing_note">La quantité n’a pas été dite. Vous pouvez aussi la laisser vide.</string>
+    <plurals name="missing_title">
+        <item quantity="one">%1$d quantité à compléter</item>
+        <item quantity="other">%1$d quantités à compléter</item>
+    </plurals>
+    <plurals name="missing_text">
+        <item quantity="one">Elle n’a pas été dite dans la dictée.</item>
+        <item quantity="other">Elles n’ont pas été dites dans la dictée.</item>
+    </plurals>
     <string name="change_saved">Modification enregistrée</string>
     <string name="delete_recipe">Supprimer la recette</string>
     <string name="delete_title">Supprimer « %1$s » ?</string>

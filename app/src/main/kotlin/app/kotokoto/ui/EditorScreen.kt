@@ -3,6 +3,7 @@ package app.kotokoto.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -22,9 +23,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +48,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -72,9 +76,10 @@ import app.kotokoto.core.Units
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
+/** [top] se place au-dessus du formulaire. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun EditorScreen(state: EditorState, model: EditorViewModel) {
+fun EditorScreen(state: EditorState, model: EditorViewModel, top: (@Composable () -> Unit)? = null) {
     BackHandler { model.back() }
     val scroll = rememberScrollState()
     LaunchedEffect(state.titleMissing) { if (state.titleMissing && state.isNew) scroll.animateScrollTo(0) }
@@ -105,8 +110,13 @@ fun EditorScreen(state: EditorState, model: EditorViewModel) {
                     .fillMaxSize()
                     .verticalScroll(scroll),
             ) {
-                ScreenHeader(stringResource(if (state.isNew) R.string.new_recipe else R.string.edit_recipe), model::back)
-                if (!state.loading) Form(state, model, scroll)
+                val title = when {
+                    state.isReview -> R.string.review_recipe
+                    state.isNew -> R.string.new_recipe
+                    else -> R.string.edit_recipe
+                }
+                ScreenHeader(stringResource(title), model::back)
+                if (!state.loading) Form(state, model, scroll, top)
             }
             if (state.canUndo && !typing) undo(Modifier.align(Alignment.BottomCenter))
         }
@@ -115,20 +125,23 @@ fun EditorScreen(state: EditorState, model: EditorViewModel) {
     }
 
     when (state.asking) {
-        Question.QUIT -> QuitQuestion(state.recipe, model)
+        Question.QUIT -> QuitQuestion(state, model)
         Question.DELETE -> DeleteQuestion(state.recipe.cleaned(), model)
         null -> Unit
     }
 }
 
 @Composable
-private fun Form(state: EditorState, model: EditorViewModel, scroll: ScrollState) {
+private fun Form(state: EditorState, model: EditorViewModel, scroll: ScrollState, top: (@Composable () -> Unit)?) {
     val recipe = state.recipe
     val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next)
     Column(
         Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = if (state.isNew) 24.dp else 100.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
+        top?.invoke()
+        val missing = recipe.ingredients.count(state::isMissing)
+        if (missing > 0) MissingNotice(missing)
         LabeledField(
             stringResource(R.string.title),
             recipe.title,
@@ -252,6 +265,7 @@ private fun IngredientsSection(state: EditorState, model: EditorViewModel, scrol
                                 AnnotatedString(line),
                                 line.ifEmpty { stringResource(R.string.ingredient) },
                                 handle,
+                                toComplete = state.isMissing(ingredient),
                                 onOpen = { model.open(ingredient.id) },
                                 onRemove = { model.removeIngredient(ingredient.id) },
                             )
@@ -311,12 +325,21 @@ private fun StepsSection(recipe: Recipe, openItem: String?, model: EditorViewMod
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ItemRow(text: AnnotatedString, name: String, handle: Modifier, onOpen: () -> Unit, onRemove: () -> Unit) {
+private fun ItemRow(
+    text: AnnotatedString,
+    name: String,
+    handle: Modifier,
+    toComplete: Boolean = false,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val colors = Kotokoto.colors
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Kotokoto.colors.card),
+            .background(colors.card),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconAction(R.drawable.ic_grip, stringResource(R.string.move_item, name), handle)
@@ -328,7 +351,24 @@ private fun ItemRow(text: AnnotatedString, name: String, handle: Modifier, onOpe
                 .padding(vertical = 8.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            Text(text, color = Kotokoto.colors.text, fontSize = 16.sp, lineHeight = 22.sp)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(text, color = colors.text, fontSize = 16.sp, lineHeight = 22.sp)
+                if (toComplete) {
+                    Text(
+                        stringResource(R.string.to_complete),
+                        Modifier
+                            .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 9.dp, vertical = 2.dp),
+                        color = colors.text,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                    )
+                }
+            }
         }
         IconAction(R.drawable.ic_close, stringResource(R.string.remove_item, name), onClick = onRemove)
     }
@@ -345,15 +385,18 @@ private fun EditorBlock(scroll: ScrollState, link: Int, content: @Composable () 
     var height by remember { mutableIntStateOf(0) }
     LaunchedEffect(scroll, below) {
         var before = Triple(false, 0, 0)
+        // Un défilement interrompu par un nouveau changement de place reste à faire.
+        var pending = false
         snapshotFlow { Triple(focused, height, scroll.viewportSize) }.collectLatest { now ->
             val (hadFocus, oldHeight, oldRoom) = before
             before = now
             val (hasFocus, newHeight, room) = now
             // Un clavier qui se ferme ne fait pas bouger la page. Un texte plus grand que la place suit son curseur.
-            val needsRoom = !hadFocus || newHeight != oldHeight || room < oldRoom
-            if (hasFocus && needsRoom && newHeight in 1..room) {
+            pending = hasFocus && (pending || !hadFocus || newHeight != oldHeight || room < oldRoom)
+            if (pending && newHeight in 1..room) {
                 val shown = if (newHeight + below <= room) newHeight + below else newHeight
                 requester.bringIntoView(Rect(0f, 0f, 1f, shown.toFloat()))
+                pending = false
             }
         }
     }
@@ -374,6 +417,8 @@ private fun EditorBlock(scroll: ScrollState, link: Int, content: @Composable () 
 @Composable
 private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: EditorViewModel, scroll: ScrollState, link: Int) {
     val focus = remember { FocusRequester() }
+    // Une quantité à compléter s'écrit tout de suite.
+    val fromQuantity = remember(ingredient.id) { state.isMissing(ingredient) }
     LaunchedEffect(ingredient.id) { focus.requestFocus() }
     val suggestions = state.units.forIngredient(ingredient.name, ingredient.unit)
     var writesUnit by rememberSaveable(ingredient.id) {
@@ -385,7 +430,7 @@ private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: 
             ingredient.name,
             { model.change(ingredient.copy(name = it)) },
             onLeave = model::flush,
-            fieldModifier = Modifier.focusRequester(focus),
+            fieldModifier = if (fromQuantity) Modifier else Modifier.focusRequester(focus),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -395,6 +440,7 @@ private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: 
                 { model.change(ingredient.copy(quantity = it)) },
                 onLeave = model::flush,
                 modifier = Modifier.width(92.dp),
+                fieldModifier = if (fromQuantity) Modifier.focusRequester(focus) else Modifier,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 // Une unité à écrire vient d'abord : le geste habituel y mène.
                 keyboardActions = if (writesUnit) KeyboardActions.Default else KeyboardActions(onNext = { model.addIngredient() }),
@@ -429,6 +475,7 @@ private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: 
                 FieldNote(stringResource(R.string.unit_yours_note, ingredient.name.trim()))
             }
         }
+        if (state.isMissing(ingredient)) FieldNote(stringResource(R.string.missing_note))
     }
 }
 
@@ -458,16 +505,48 @@ private fun StepEditor(
     }
 }
 
+/** Combien de quantités n'ont pas été dites dans la dictée. */
 @Composable
-private fun QuitQuestion(recipe: Recipe, model: EditorViewModel) {
+private fun MissingNotice(count: Int) {
+    val colors = Kotokoto.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.chip, RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_warning), null, Modifier.size(20.dp), tint = colors.text)
+        Column(Modifier.weight(1f)) {
+            Text(
+                pluralStringResource(R.plurals.missing_title, count, count),
+                color = colors.text,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(pluralStringResource(R.plurals.missing_text, count), color = colors.text, fontSize = 14.sp, lineHeight = 20.sp)
+        }
+    }
+}
+
+@Composable
+private fun QuitQuestion(state: EditorState, model: EditorViewModel) {
+    val recipe = state.recipe
     Popup(
         stringResource(R.string.quit_title),
         if (recipe.hasTitle) stringResource(R.string.quit_text, recipe.title.trim()) else stringResource(R.string.quit_text_untitled),
         model::closeQuestion,
     ) {
         PrimaryButton(stringResource(R.string.save), model::save)
-        SecondaryButton(stringResource(R.string.quit_continue), model::closeQuestion)
-        DangerButton(stringResource(R.string.quit_discard), model::discard)
+        if (state.isReview) {
+            SecondaryButton(stringResource(R.string.review_continue), model::closeQuestion)
+            SecondaryButton(stringResource(R.string.review_later), model::later)
+            DangerButton(stringResource(R.string.review_discard), model::discard)
+        } else {
+            SecondaryButton(stringResource(R.string.quit_continue), model::closeQuestion)
+            DangerButton(stringResource(R.string.quit_discard), model::discard)
+        }
     }
 }
 

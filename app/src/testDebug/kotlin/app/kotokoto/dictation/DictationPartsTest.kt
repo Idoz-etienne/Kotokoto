@@ -22,7 +22,7 @@ class DictationPartsTest {
     val files = TemporaryFolder()
 
     @Test
-    fun `US-06 le fichier WAV contient tout le son`() {
+    fun `US-16 le fichier WAV contient tout le son`() {
         val sound = ByteArray(3_200) { it.toByte() }
         val pcm = files.newFile().apply { writeBytes(sound) }
         val wav = files.newFile()
@@ -36,7 +36,7 @@ class DictationPartsTest {
     }
 
     @Test
-    fun `US-06 l appel a Gemini porte la cle dans l en-tete seulement`() {
+    fun `US-16 l appel a Gemini porte la cle dans l en-tete seulement`() {
         var header: String? = null
         var body = ""
         val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {

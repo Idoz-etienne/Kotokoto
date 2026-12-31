@@ -44,6 +44,7 @@ class KeySettingsTest {
             Dictations(
                 DictationStore(File(app.filesDir, "dictation"), Clock.systemUTC()),
                 FakeMic(available = false),
+                FakePlayer(),
                 { error("aucune dictée ici") },
                 { _, _ -> GeminiAnswer.Failure(FailureReason.OTHER) },
                 { google },

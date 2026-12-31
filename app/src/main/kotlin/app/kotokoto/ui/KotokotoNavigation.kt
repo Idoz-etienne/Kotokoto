@@ -128,11 +128,18 @@ private fun Import(app: KotokotoApp, onHome: () -> Unit, onBack: () -> Unit, onD
     ImportScreen(state, onAdd = model::add, onChoose = rememberFilePicker(model::choose), onHome = onHome, onBack = onBack)
 }
 
+/** [review] : la recette vient d'une dictée, et [top] se place au-dessus du formulaire. */
 @Composable
-private fun Editor(app: KotokotoApp, nav: NavHostController, recipeId: String?) {
+fun Editor(
+    app: KotokotoApp,
+    nav: NavHostController,
+    recipeId: String?,
+    review: RecipeReview? = null,
+    top: (@Composable () -> Unit)? = null,
+) {
     val model = viewModel<EditorViewModel>(
         factory = viewModelFactory {
-            initializer { EditorViewModel(app.recipes, app.scope, createSavedStateHandle(), recipeId) }
+            initializer { EditorViewModel(app.recipes, app.scope, createSavedStateHandle(), recipeId, review) }
         },
     )
     val state by model.state.collectAsStateWithLifecycle()
@@ -145,7 +152,7 @@ private fun Editor(app: KotokotoApp, nav: NavHostController, recipeId: String?) 
             null -> Unit
         }
     }
-    EditorScreen(state, model)
+    EditorScreen(state, model, top)
 }
 
 /** Un double appui n'ouvre pas deux fois la page. */

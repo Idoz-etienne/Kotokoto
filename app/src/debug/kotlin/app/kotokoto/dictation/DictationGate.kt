@@ -23,6 +23,8 @@ import app.kotokoto.ui.TextLink
 import app.kotokoto.ui.UnavailableButton
 import java.io.File
 import java.time.Clock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 private const val INTRO = "dictation/intro"
 private const val DICTATE = "dictation/record"
@@ -44,13 +46,17 @@ fun HomeActions(app: KotokotoApp, settings: String, onWrite: () -> Unit, onOpen:
     val dictations = AppDictations.of(app)
     val key by dictations.keyEnding.collectAsStateWithLifecycle()
     val kept = keptDictation(dictations)
+    val formatting by dictations.formatting.collectAsStateWithLifecycle()
     var explaining by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
     val dictate = stringResource(R.string.dictate)
     val write = stringResource(R.string.write_recipe)
     fun start() = onOpen(if (app.settings.dictationExplained) DICTATE else INTRO)
 
-    if (key != null) {
+    if (key != null && formatting) {
+        UnavailableButton(dictate, stringResource(R.string.dictate_formatting), { choosing = true }, icon = R.drawable.ic_mic)
+        SecondaryButton(write, onWrite)
+    } else if (key != null) {
         PrimaryButton(dictate, { if (kept != null) choosing = true else start() }, icon = R.drawable.ic_mic)
         SecondaryButton(write, onWrite)
     } else {
@@ -66,9 +72,18 @@ fun HomeActions(app: KotokotoApp, settings: String, onWrite: () -> Unit, onOpen:
             TextLink(stringResource(R.string.later), { explaining = false }, Modifier.align(Alignment.CenterHorizontally))
         }
     }
-    if (choosing && kept != null) {
-        Popup(stringResource(R.string.kept_title), keptQuestion(kept), { choosing = false }) {
-            PrimaryButton(stringResource(R.string.kept_open_dictation), {
+    if (choosing && kept != null && formatting) {
+        Popup(
+            stringResource(R.string.formatting_title),
+            stringResource(R.string.formatting_text, timer(dictations.seconds())),
+            { choosing = false },
+        ) {
+            PrimaryButton(stringResource(R.string.formatting_ok), { choosing = false })
+        }
+    } else if (choosing && kept != null) {
+        val toReview = kept.recipe != null
+        Popup(stringResource(if (toReview) R.string.review_waiting else R.string.kept_title), keptQuestion(kept), { choosing = false }) {
+            PrimaryButton(stringResource(if (toReview) R.string.review_recipe else R.string.kept_open_dictation), {
                 choosing = false
                 onOpen(kept.screen)
             })
@@ -87,7 +102,8 @@ fun HomeActions(app: KotokotoApp, settings: String, onWrite: () -> Unit, onOpen:
 fun homeNotice(app: KotokotoApp, onOpen: (String) -> Unit): (@Composable () -> Unit)? {
     val dictations = AppDictations.of(app)
     val kept = keptDictation(dictations) ?: return null
-    return { KeptCard(kept, dictations.seconds()) { onOpen(kept.screen) } }
+    val formatting by dictations.formatting.collectAsStateWithLifecycle()
+    return { KeptCard(kept, dictations.seconds(), formatting) { onOpen(kept.screen) } }
 }
 
 /** La clé Gemini, dans les réglages. */
@@ -113,7 +129,7 @@ fun NavGraphBuilder.dictationScreens(app: KotokotoApp, nav: NavHostController, w
             onFinished = { nav.replace(DICTATE, DRAFT) },
         )
     }
-    composable(DRAFT) { DraftScreen(AppDictations.of(app), onBack) }
+    composable(DRAFT) { DraftScreen(app, nav, onBack) }
     composable(KEY_TUTORIAL) { KeyTutorialScreen(onBack) }
 }
 
@@ -130,12 +146,17 @@ object AppDictations {
         current?.takeIf { it.first === app }?.second ?: Dictations(
             DictationStore(File(app.filesDir, "dictation"), Clock.systemUTC()),
             MicRecorder(app),
+            SpeakerPlayer(app),
             VoicePacker(app.cacheDir)::pack,
             HttpGeminiClient(),
             HttpKeyChecker(),
             AndroidKeyVault(app),
             app.scope,
-        ).also { set(app, it) }
+        ).also {
+            set(app, it)
+            // Les dictées de l'écran d'essai, disparu avec la 0.12.0.
+            app.scope.launch(Dispatchers.IO) { File(app.filesDir, "trial").deleteRecursively() }
+        }
 
     fun set(app: KotokotoApp, dictations: Dictations) {
         current = app to dictations

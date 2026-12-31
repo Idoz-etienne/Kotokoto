@@ -25,7 +25,7 @@ class DictationStoreTest {
     private fun store(root: File) = DictationStore(root, Clock.systemUTC())
 
     @Test
-    fun `US-06 une nouvelle dictee efface l enregistrement de la precedente`() {
+    fun `US-16 une nouvelle dictee efface l enregistrement de la precedente`() {
         val root = files.newFolder()
         val store = store(root)
         val first = store.create()
@@ -43,14 +43,14 @@ class DictationStoreTest {
     @Test
     fun `US-24 une dictee dont la categorie n existe plus n est pas perdue`() {
         val root = files.newFolder()
-        val recipe = DraftRecipe("Crêpes", Category.DESSERT, null, null, null, emptyList(), emptyList(), null)
+        val recipe = DraftRecipe("Crêpes", null, Category.DESSERT, null, null, null, emptyList(), emptyList(), null)
         val id = store(root).run { create().also { d -> update(d.id) { it.copy(finished = true, recipe = recipe) } }.id }
         File(root, "$id/dictation.json").run { writeText(readText().replace("DESSERT", "SNACK")) }
         assertEquals(recipe.copy(category = null), store(root).dictation.value?.recipe)
     }
 
     @Test
-    fun `US-06 la carte dit quand la dictee a commence`() {
+    fun `US-16 la carte dit quand la dictee a commence`() {
         val zone = ZoneId.of("Europe/Paris")
         val now = Clock.fixed(Instant.parse("2027-01-01T08:00:00Z"), zone)
         fun kept(at: String) = RuntimeEnvironment.getApplication().resources.keptAt(Instant.parse(at).toEpochMilli(), now)
