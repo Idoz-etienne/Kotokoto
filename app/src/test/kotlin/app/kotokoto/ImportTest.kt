@@ -51,7 +51,7 @@ class ImportTest {
     private fun exported(vararg recipes: Recipe) = RecipeFile.write(recipes.toList(), Instant.EPOCH).toByteArray()
 
     private fun NotebookRobot.imports(name: String, content: ByteArray) {
-        opensMenu()
+        goesToSettings()
         taps("Importer des recettes")
         choosesFile(name, content)
         sees(name)
@@ -141,19 +141,19 @@ class ImportTest {
         has(tartiflette)
         val gone = Uri.parse("content://fichiers/kotokoto.json")
         shadowOf(compose.activity.contentResolver).registerInputStreamSupplier(gone) { throw FileNotFoundException() }
-        opensMenu()
+        goesToSettings()
         taps("Importer des recettes")
         chooses(gone)
         sees("Fichier non reconnu")
     }
 
     @Test
-    fun `US-11 renoncer au choix du fichier laisse sur le carnet`() = with(person) {
+    fun `US-11 renoncer au choix du fichier laisse sur les reglages`() = with(person) {
         has(tartiflette)
-        opensMenu()
+        goesToSettings()
         taps("Importer des recettes")
         chooses(null)
-        sees("Tartiflette")
+        sees("Thème")
         assertEquals(1, recipes().size)
     }
 }

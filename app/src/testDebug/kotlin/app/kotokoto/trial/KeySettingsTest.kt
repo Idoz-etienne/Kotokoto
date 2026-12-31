@@ -56,8 +56,8 @@ class KeySettingsTest {
         )
     }
 
-    private fun NotebookRobot.savesKey(key: String) {
-        fills("Clé Gemini", key)
+    private fun NotebookRobot.savesKey(key: String, field: String = "Clé Gemini") {
+        fills(field, key)
         scrollsAndTaps("Enregistrer la clé")
     }
 
@@ -69,6 +69,8 @@ class KeySettingsTest {
         savesKey(" $KEY ")
         sees("Enregistrée, se termine par 7Q2k")
         seesNot(KEY)
+        seesNot("Comment obtenir une clé ?")
+        seesNot("Supprimer la clé")
         compose.activity.capture("reglages-avec-cle-clair")
         assertEquals(KEY, vault.key)
     }
@@ -99,7 +101,7 @@ class KeySettingsTest {
         opensSettings()
         taps("Changer")
         google = FailureReason.KEY_REFUSED
-        savesKey("AQ." + "y".repeat(40))
+        savesKey("AQ." + "y".repeat(40), "Nouvelle clé Gemini")
         seesPart("Google n’accepte pas cette clé.")
         scrollsAndTaps("Annuler")
         sees("Enregistrée, se termine par 7Q2k")
@@ -110,6 +112,10 @@ class KeySettingsTest {
     fun `US-14 supprimer la cle demande confirmation`() = with(person) {
         uses(KEY)
         opensSettings()
+        taps("Changer")
+        scrollsTo("Comment obtenir une clé ?")
+        scrollsTo("Supprimer la clé")
+        compose.activity.capture("cle-changer-clair")
         scrollsAndTaps("Supprimer la clé")
         sees("Supprimer la clé ?")
         captureDialog("cle-supprimer-clair")
@@ -133,6 +139,17 @@ class KeySettingsTest {
         assertEquals("https://aistudio.google.com/apikey", opened.dataString)
         taps("Coller ma clé")
         sees("Enregistrer la clé")
+    }
+
+    @Test
+    fun `US-14 le tuto ouvert depuis Changer ramene au champ de la nouvelle cle`() = with(person) {
+        uses(KEY)
+        opensSettings()
+        taps("Changer")
+        scrollsAndTaps("Comment obtenir une clé ?")
+        taps("Coller ma clé")
+        seesIcon("Nouvelle clé Gemini")
+        assertEquals(KEY, vault.key)
     }
 
     @Test

@@ -53,7 +53,7 @@ class ExportTest {
     }
 
     private fun NotebookRobot.opensExport() {
-        opensMenu()
+        goesToSettings()
         taps("Exporter le carnet")
         sees("Sauvegarde automatique")
     }

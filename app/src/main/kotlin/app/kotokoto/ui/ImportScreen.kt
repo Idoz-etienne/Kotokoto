@@ -36,7 +36,7 @@ fun rememberFilePicker(onChosen: (Uri) -> Unit): () -> Unit {
 
 /** Ce que le fichier ajouterait, avant de l'ajouter. */
 @Composable
-fun ImportScreen(state: ImportState, onAdd: () -> Unit, onChoose: () -> Unit, onBack: () -> Unit) {
+fun ImportScreen(state: ImportState, onAdd: () -> Unit, onChoose: () -> Unit, onHome: () -> Unit, onBack: () -> Unit) {
     ScreenFrame {
         Column(
             Modifier
@@ -59,7 +59,7 @@ fun ImportScreen(state: ImportState, onAdd: () -> Unit, onChoose: () -> Unit, on
                 if (count > 0) {
                     PrimaryButton(pluralStringResource(R.plurals.import_add, count, count), onAdd)
                 } else {
-                    PrimaryButton(stringResource(R.string.import_back), onBack)
+                    PrimaryButton(stringResource(R.string.import_back), onHome)
                 }
             }
             is ImportState.Unreadable -> BottomBar { PrimaryButton(stringResource(R.string.import_other), onChoose) }

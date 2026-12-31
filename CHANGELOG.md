@@ -1,5 +1,11 @@
 # Historique
 
+## 0.10.0
+
+- Les pages changent sans effet, et l'accueil ne reste plus vide un instant au retour.
+- « Exporter le carnet » et « Importer des recettes » sont dans les réglages. Une icône ouvre les réglages depuis l'accueil, à la place du menu.
+- App de test seulement : « Comment obtenir une clé ? » et « Supprimer la clé » n'apparaissent qu'après « Changer », une fois la clé enregistrée.
+
 ## 0.9.0
 
 - « Importer des recettes », dans le menu : l'app montre d'abord ce que contient le fichier, puis ajoute les recettes nouvelles.
