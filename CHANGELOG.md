@@ -1,5 +1,9 @@
 # Historique
 
+## 0.10.1
+
+- « Envoyer cette recette » transmet le texte et le fichier ensemble aussi aux apps qui ne lisaient que le fichier.
+
 ## 0.10.0
 
 - Les pages changent sans effet, et l'accueil ne reste plus vide un instant au retour.

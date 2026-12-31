@@ -187,6 +187,9 @@ class ExportTest {
         """.trimIndent()
         // Les espaces insécables de l'app restent : un nombre ne se sépare pas de son unité.
         assertEquals(expected, send.getStringExtra(Intent.EXTRA_TEXT)?.replace('\u00A0', ' '))
+        val clip = send.clipData!!.getItemAt(0)
+        assertEquals(send.getStringExtra(Intent.EXTRA_TEXT), clip.text)
+        assertEquals(IntentCompat.getParcelableExtra(send, Intent.EXTRA_STREAM, Uri::class.java), clip.uri)
     }
 
     @Test

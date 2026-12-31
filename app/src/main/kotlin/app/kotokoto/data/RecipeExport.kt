@@ -86,8 +86,10 @@ class RecipeExport(private val context: Context, private val recipes: RecipeRepo
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .putExtra(Intent.EXTRA_TITLE, name)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            if (spelled != null) send.putExtra(Intent.EXTRA_SUBJECT, spelled.title).putExtra(Intent.EXTRA_TEXT, message(spelled))
-            send.clipData = ClipData.newUri(context.contentResolver, name, uri)
+            val text = spelled?.let(::message)
+            if (spelled != null) send.putExtra(Intent.EXTRA_SUBJECT, spelled.title).putExtra(Intent.EXTRA_TEXT, text)
+            // Certaines apps ne lisent que le ClipData : il porte le texte et le fichier, comme celui qu'Android prépare.
+            send.clipData = ClipData(name, arrayOf(RecipeFile.MIME_TYPE), ClipData.Item(text, null, uri))
             Intent.createChooser(send, null)
         } catch (_: IOException) {
             null
