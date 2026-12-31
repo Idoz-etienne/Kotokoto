@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigationevent.DirectNavigationEventInput
@@ -93,14 +94,21 @@ class SettingsTest {
         compose.runOnUiThread { compose.activity.navigationEventDispatcher.addInput(gesture) }
         val before = compose.activity.screen()
         compose.mainClock.autoAdvance = false
+        fun nextFrame() {
+            ShadowLooper.idleMainLooper()
+            compose.mainClock.advanceTimeByFrame()
+        }
         fun step(action: () -> Unit) {
             compose.runOnUiThread(action)
-            ShadowLooper.idleMainLooper()
-            repeat(FEW_FRAMES) { compose.mainClock.advanceTimeByFrame() }
+            repeat(FEW_FRAMES) { nextFrame() }
         }
         step { gesture.backStarted(NavigationEvent(progress = 0.1f)) }
         step { gesture.backProgressed(NavigationEvent(progress = 0.5f)) }
-        compose.onNodeWithText("Écrire une recette").assertExists()
+        // L'image suit le doigt, pas le temps : attendre que le geste ait commencé ne cache aucun effet.
+        compose.waitUntil("l'accueil prêt sous la recette", NotebookRobot.WAIT) {
+            nextFrame()
+            compose.onAllNodesWithText("Écrire une recette").fetchSemanticsNodes().isNotEmpty()
+        }
         // Pendant le geste, la page ne rétrécit pas et ne s'efface pas.
         assertTrue(before.sameAs(compose.activity.screen()))
         step { gesture.backCompleted() }
