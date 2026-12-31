@@ -24,4 +24,4 @@ fun homeNotice(app: KotokotoApp, onOpen: (String) -> Unit): (@Composable () -> U
 fun DictationSettings(app: KotokotoApp, onOpen: (String) -> Unit) = Unit
 
 @Suppress("UNUSED_PARAMETER", "UnusedReceiverParameter")
-fun NavGraphBuilder.dictationScreens(app: KotokotoApp, nav: NavHostController, write: String, onBack: () -> Unit) = Unit
+fun NavGraphBuilder.dictationScreens(app: KotokotoApp, nav: NavHostController, write: String, settings: String, onBack: () -> Unit) = Unit

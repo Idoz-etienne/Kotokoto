@@ -27,8 +27,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 private const val INTRO = "dictation/intro"
-private const val DICTATE = "dictation/record"
-private const val DRAFT = "dictation/draft"
+const val DICTATE = "dictation/record"
+const val DRAFT = "dictation/draft"
 private const val KEY_TUTORIAL = "key/tutorial"
 
 private val Dictation.screen get() = if (finished) DRAFT else DICTATE
@@ -46,14 +46,14 @@ fun HomeActions(app: KotokotoApp, settings: String, onWrite: () -> Unit, onOpen:
     val dictations = AppDictations.of(app)
     val key by dictations.keyEnding.collectAsStateWithLifecycle()
     val kept = keptDictation(dictations)
-    val formatting by dictations.formatting.collectAsStateWithLifecycle()
+    val attempt by dictations.attempt.collectAsStateWithLifecycle()
     var explaining by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
     val dictate = stringResource(R.string.dictate)
     val write = stringResource(R.string.write_recipe)
     fun start() = onOpen(if (app.settings.dictationExplained) DICTATE else INTRO)
 
-    if (key != null && formatting) {
+    if (key != null && attempt != null) {
         UnavailableButton(dictate, stringResource(R.string.dictate_formatting), { choosing = true }, icon = R.drawable.ic_mic)
         SecondaryButton(write, onWrite)
     } else if (key != null) {
@@ -72,7 +72,7 @@ fun HomeActions(app: KotokotoApp, settings: String, onWrite: () -> Unit, onOpen:
             TextLink(stringResource(R.string.later), { explaining = false }, Modifier.align(Alignment.CenterHorizontally))
         }
     }
-    if (choosing && kept != null && formatting) {
+    if (choosing && kept != null && attempt != null) {
         Popup(
             stringResource(R.string.formatting_title),
             stringResource(R.string.formatting_text, timer(dictations.seconds())),
@@ -102,8 +102,8 @@ fun HomeActions(app: KotokotoApp, settings: String, onWrite: () -> Unit, onOpen:
 fun homeNotice(app: KotokotoApp, onOpen: (String) -> Unit): (@Composable () -> Unit)? {
     val dictations = AppDictations.of(app)
     val kept = keptDictation(dictations) ?: return null
-    val formatting by dictations.formatting.collectAsStateWithLifecycle()
-    return { KeptCard(kept, dictations.seconds(), formatting) { onOpen(kept.screen) } }
+    val attempt by dictations.attempt.collectAsStateWithLifecycle()
+    return { KeptCard(kept, dictations.seconds(), attempt != null) { onOpen(kept.screen) } }
 }
 
 /** La clé Gemini, dans les réglages. */
@@ -112,8 +112,8 @@ fun DictationSettings(app: KotokotoApp, onOpen: (String) -> Unit) {
     KeySettings(AppDictations.of(app)) { onOpen(KEY_TUTORIAL) }
 }
 
-/** [write] est la page « Écrire une recette ». */
-fun NavGraphBuilder.dictationScreens(app: KotokotoApp, nav: NavHostController, write: String, onBack: () -> Unit) {
+/** [write] est la page « Écrire une recette », [settings] celle des réglages. */
+fun NavGraphBuilder.dictationScreens(app: KotokotoApp, nav: NavHostController, write: String, settings: String, onBack: () -> Unit) {
     composable(INTRO) {
         IntroScreen(onBack) {
             app.settings.dictationExplained = true
@@ -129,11 +129,11 @@ fun NavGraphBuilder.dictationScreens(app: KotokotoApp, nav: NavHostController, w
             onFinished = { nav.replace(DICTATE, DRAFT) },
         )
     }
-    composable(DRAFT) { DraftScreen(app, nav, onBack) }
+    composable(DRAFT) { DraftScreen(app, nav, settings, onBack) }
     composable(KEY_TUTORIAL) { KeyTutorialScreen(onBack) }
 }
 
-private fun NavHostController.replace(page: String, next: String) = navigate(next) {
+fun NavHostController.replace(page: String, next: String) = navigate(next) {
     popUpTo(page) { inclusive = true }
     launchSingleTop = true
 }

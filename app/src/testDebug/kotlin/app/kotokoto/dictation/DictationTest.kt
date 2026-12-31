@@ -264,17 +264,115 @@ class DictationTest {
         answers(GeminiAnswer.Failure(FailureReason.DAILY_LIMIT))
         dictates()
         taps("Terminer")
-        sees("Le nombre de demandes gratuites du jour est atteint. Votre dictée est gardée, réessayez demain matin.")
+        sees("La limite gratuite du jour est atteinte")
+        sees("Votre dictée de 2:14 est gardée")
+        compose.activity.capture("35-limite-du-jour")
         assertEquals(134, dictations.seconds())
         // Rouvrir la dictée ne redemande rien : la limite du jour n'est pas gaspillée.
-        taps("Retour")
+        taps("Garder pour plus tard")
         taps("Ouvrir")
-        sees("Réessayer")
+        sees("Réessayer maintenant")
         assertEquals(1, asked.get())
+        answers(GeminiAnswer.Draft(crumble))
+        taps("Réessayer maintenant")
+        sees("Relire la recette")
+        assertEquals(2, asked.get())
+    }
+
+    @Test
+    fun `US-18 sans reseau la dictee se renvoie ou se garde`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.NO_NETWORK))
+        dictates()
+        taps("Terminer")
+        sees("Pas de réseau")
+        compose.activity.capture("36-pas-de-reseau")
+        taps("Garder pour plus tard")
+        sees("Dictée en attente")
+        taps("Ouvrir")
         answers(GeminiAnswer.Draft(crumble))
         taps("Réessayer")
         sees("Relire la recette")
-        assertEquals(2, asked.get())
+    }
+
+    @Test
+    fun `US-18 une cle refusee se change dans les reglages`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.KEY_REFUSED))
+        dictates()
+        taps("Terminer")
+        sees("Google n’accepte pas votre clé")
+        compose.activity.capture("37-cle-refusee")
+        taps("Changer la clé")
+        sees("Exporter le carnet")
+        taps("Retour")
+        answers(GeminiAnswer.Draft(crumble))
+        taps("Réessayer")
+        sees("Relire la recette")
+    }
+
+    @Test
+    fun `US-18 sans cle la mise en forme reprend une fois la cle ajoutee`() = with(person) {
+        dictates()
+        vault.key = null
+        taps("Terminer")
+        sees("Il manque votre clé Gemini")
+        taps("Ouvrir les réglages")
+        sees("Exporter le carnet")
+        vault.key = KEY
+        taps("Retour")
+        sees("Relire la recette")
+    }
+
+    @Test
+    fun `US-18 une dictee sans recette se complete`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.NO_RECIPE))
+        dictates()
+        taps("Terminer")
+        sees("Pas de recette dans cette dictée")
+        compose.activity.capture("38-pas-de-recette")
+        taps("Reprendre la dictée")
+        sees("En pause")
+        sees("2:14")
+        taps("Reprendre")
+        sees("Je vous écoute")
+        mic.hears(10)
+        answers(GeminiAnswer.Draft(crumble))
+        taps("Terminer")
+        sees("Relire la recette")
+        assertEquals(144, dictations.seconds())
+    }
+
+    @Test
+    fun `US-18 au bout de 10 minutes une dictee sans recette ne se reprend pas`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.NO_RECIPE))
+        dictates(seconds = 600)
+        taps("Terminer")
+        sees("Pas de recette dans cette dictée")
+        sees("Réessayer")
+        seesNot("Reprendre la dictée")
+    }
+
+    @Test
+    fun `US-22 une dictee en echec se supprime`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.UNREADABLE))
+        dictates()
+        taps("Terminer")
+        sees("La réponse est arrivée incomplète")
+        taps("Supprimer la dictée")
+        sees("Supprimer cette dictée ?")
+        taps("Supprimer la dictée")
+        sees("Dicter une recette")
+        assertNull(dictations.current.value)
+        assertEquals(0, folder.listFiles().orEmpty().size)
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `US-18 un echec en sombre`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.NO_RECIPE))
+        dictates()
+        taps("Terminer")
+        sees("Pas de recette dans cette dictée")
+        compose.activity.capture("38-pas-de-recette-sombre")
     }
 
     @Test

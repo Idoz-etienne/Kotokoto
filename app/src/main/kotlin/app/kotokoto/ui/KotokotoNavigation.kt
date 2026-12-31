@@ -107,7 +107,7 @@ fun KotokotoNavigation(app: KotokotoApp) {
             recipe?.let { RecipeScreen(it, app.export, onBack = { nav.back() }, onEdit = { nav.open(Route.edit(id)) }) }
         }
         composable(Route.NEW) { Editor(app, nav, recipeId = null) }
-        dictationScreens(app, nav, write = Route.NEW, onBack = { nav.back() })
+        dictationScreens(app, nav, write = Route.NEW, settings = Route.SETTINGS, onBack = { nav.back() })
         composable(Route.EDIT) { entry -> Editor(app, nav, entry.arguments?.getString("id").orEmpty()) }
     }
 }

@@ -53,6 +53,8 @@ import app.kotokoto.ui.Editor
 import app.kotokoto.ui.Kotokoto
 import app.kotokoto.ui.Pastel
 import app.kotokoto.ui.Popup
+import app.kotokoto.ui.Positive
+import app.kotokoto.ui.PrimaryButton
 import app.kotokoto.ui.RecipeReview
 import app.kotokoto.ui.ScreenFrame
 import app.kotokoto.ui.ScreenHeader
@@ -61,10 +63,10 @@ import kotlinx.coroutines.delay
 
 /** Après « Terminer » : l'attente, puis la recette à relire, ou ce qui a empêché de l'obtenir. */
 @Composable
-fun DraftScreen(app: KotokotoApp, nav: NavHostController, onBack: () -> Unit) {
+fun DraftScreen(app: KotokotoApp, nav: NavHostController, settings: String, onBack: () -> Unit) {
     val dictations = AppDictations.of(app)
     val dictation by dictations.current.collectAsStateWithLifecycle()
-    val formatting by dictations.formatting.collectAsStateWithLifecycle()
+    val attempt by dictations.attempt.collectAsStateWithLifecycle()
     // Gardée jusqu'au bout : enregistrer efface la dictée avant de quitter la page.
     var review by remember { mutableStateOf<RecipeReview?>(null) }
     val answered = dictation?.recipe != null
@@ -76,8 +78,8 @@ fun DraftScreen(app: KotokotoApp, nav: NavHostController, onBack: () -> Unit) {
     val toReview = review
     when {
         toReview != null -> Editor(app, nav, recipeId = null, toReview) { PlayerCard(dictations) }
-        formatting -> Formatting(onBack)
-        else -> Failure(dictation?.failure, dictations, onBack)
+        attempt != null -> Formatting(onBack)
+        else -> Failure(dictation?.failure, dictations, nav, settings, onBack)
     }
 }
 
@@ -125,9 +127,13 @@ private fun Formatting(onBack: () -> Unit) {
     }
 }
 
+/** Ce qui s'est passé, ce que devient la dictée, et quoi faire ensuite. */
 @Composable
-private fun Failure(reason: FailureReason?, dictations: Dictations, onBack: () -> Unit) {
+private fun Failure(reason: FailureReason?, dictations: Dictations, nav: NavHostController, settings: String, onBack: () -> Unit) {
     var deleting by remember { mutableStateOf(false) }
+    val failure = failureOf(reason)
+    val retry = stringResource(R.string.draft_retry)
+    val later = stringResource(R.string.leave_keep)
     ScreenFrame {
         Column(
             Modifier
@@ -135,11 +141,43 @@ private fun Failure(reason: FailureReason?, dictations: Dictations, onBack: () -
                 .verticalScroll(rememberScrollState()),
         ) {
             ScreenHeader(stringResource(R.string.draft_title), onBack)
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Text(stringResource(failureText(reason)), color = Kotokoto.colors.textSecondary, fontSize = 16.sp, lineHeight = 23.sp)
-                SecondaryButton(stringResource(R.string.draft_retry), dictations::format)
-                DangerButton(stringResource(R.string.dictation_delete)) { deleting = true }
+            Centered {
+                BigCircle(failure.icon, size = 112.dp)
+                BigTitle(failure.title)
+                Explanation(failure.text)
+                KeptLine(dictations.seconds())
             }
+        }
+        BottomBar {
+            when (reason) {
+                null, FailureReason.KEY_REFUSED -> {
+                    PrimaryButton(
+                        stringResource(if (reason == null) R.string.open_settings else R.string.fail_change_key),
+                        { nav.navigate(settings) { launchSingleTop = true } },
+                    )
+                    SecondaryButton(retry, dictations::format)
+                }
+                FailureReason.DAILY_LIMIT -> {
+                    PrimaryButton(later, onBack)
+                    SecondaryButton(stringResource(R.string.fail_retry_now), dictations::format)
+                }
+                FailureReason.NO_RECIPE -> {
+                    if (dictations.hasRoom()) {
+                        PrimaryButton(stringResource(R.string.fail_resume), {
+                            dictations.reopen()
+                            nav.replace(DRAFT, DICTATE)
+                        }, icon = R.drawable.ic_mic)
+                        SecondaryButton(retry, dictations::format)
+                    } else {
+                        PrimaryButton(retry, dictations::format)
+                    }
+                }
+                else -> {
+                    PrimaryButton(retry, dictations::format)
+                    SecondaryButton(later, onBack)
+                }
+            }
+            DangerButton(stringResource(R.string.dictation_delete)) { deleting = true }
         }
     }
     if (deleting) {
@@ -150,6 +188,34 @@ private fun Failure(reason: FailureReason?, dictations: Dictations, onBack: () -
                 dictations.delete()
                 onBack()
             }
+        }
+    }
+}
+
+@Composable
+private fun KeptLine(seconds: Int) {
+    Card(Modifier.padding(top = 10.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .size(24.dp)
+                    .background(Positive, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = Pastel.Ink)
+            }
+            Text(
+                stringResource(R.string.fail_kept, timer(seconds)),
+                color = Kotokoto.colors.text,
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
+            )
         }
     }
 }
@@ -225,14 +291,17 @@ private fun PlayerCard(dictations: Dictations) {
     }
 }
 
-private fun failureText(reason: FailureReason?): Int = when (reason) {
-    null -> R.string.fail_no_key
-    FailureReason.KEY_REFUSED -> R.string.fail_key
-    FailureReason.DAILY_LIMIT -> R.string.fail_daily_limit
-    FailureReason.BUSY -> R.string.fail_busy
-    FailureReason.NO_NETWORK -> R.string.fail_network
-    FailureReason.DECLINED -> R.string.fail_declined
-    FailureReason.NO_RECIPE -> R.string.fail_no_recipe
-    FailureReason.UNREADABLE -> R.string.fail_unreadable
-    FailureReason.OTHER -> R.string.fail_other
+private class FailureText(val icon: Int, val title: Int, val text: Int)
+
+/** Sans raison : la clé a été supprimée avant la demande. */
+private fun failureOf(reason: FailureReason?): FailureText = when (reason) {
+    null -> FailureText(R.drawable.ic_key, R.string.fail_no_key, R.string.fail_no_key_text)
+    FailureReason.KEY_REFUSED -> FailureText(R.drawable.ic_key, R.string.fail_key, R.string.fail_key_text)
+    FailureReason.DAILY_LIMIT -> FailureText(R.drawable.ic_clock, R.string.fail_daily_limit, R.string.fail_daily_limit_text)
+    FailureReason.BUSY -> FailureText(R.drawable.ic_clock, R.string.fail_busy, R.string.fail_busy_text)
+    FailureReason.NO_NETWORK -> FailureText(R.drawable.ic_no_network, R.string.fail_network, R.string.fail_network_text)
+    FailureReason.NO_RECIPE -> FailureText(R.drawable.ic_mic, R.string.fail_no_recipe, R.string.fail_no_recipe_text)
+    FailureReason.DECLINED -> FailureText(R.drawable.ic_pot, R.string.fail_declined, R.string.fail_retry_text)
+    FailureReason.UNREADABLE -> FailureText(R.drawable.ic_pot, R.string.fail_unreadable, R.string.fail_retry_text)
+    FailureReason.OTHER -> FailureText(R.drawable.ic_pot, R.string.fail_other, R.string.fail_retry_text)
 }

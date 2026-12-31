@@ -1,5 +1,8 @@
 package app.kotokoto.dictation
 
+import android.os.SystemClock
+import app.kotokoto.core.dictation.Attempt
+import app.kotokoto.core.dictation.Attempts
 import app.kotokoto.core.dictation.FailureReason
 import app.kotokoto.core.dictation.GeminiAnswer
 import app.kotokoto.core.dictation.ReviewedDraft
@@ -11,6 +14,8 @@ import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,15 +35,17 @@ class Dictations(
     private val checker: KeyChecker,
     private val vault: KeyVault,
     private val scope: CoroutineScope,
+    /** Continue pendant la veille du téléphone, et ne dépend pas de l'heure réglée. */
+    private val now: () -> Long = SystemClock::elapsedRealtime,
 ) {
     val current: StateFlow<Dictation?> = store.dictation
 
     private val _listening = MutableStateFlow(false)
     val listening: StateFlow<Boolean> = _listening.asStateFlow()
 
-    /** Gemini met la dictée en forme en ce moment. */
-    private val _formatting = MutableStateFlow(false)
-    val formatting: StateFlow<Boolean> = _formatting.asStateFlow()
+    /** La mise en forme en cours, attente entre deux tentatives comprise. */
+    private val _attempt = MutableStateFlow<Attempt?>(null)
+    val attempt: StateFlow<Attempt?> = _attempt.asStateFlow()
     private var work: Job? = null
 
     /** La personne réécoute sa dictée. */
@@ -112,6 +119,14 @@ class Dictations(
         format()
     }
 
+    /** Il reste du temps avant la durée maximale. */
+    fun hasRoom(): Boolean = current.value?.let { store.audio(it.id).length() < Pcm.MAX_BYTES } ?: false
+
+    /** Une dictée sans recette se complète : elle redevient une dictée en pause. */
+    fun reopen() {
+        current.value?.let { dictation -> store.update(dictation.id) { it.copy(finished = false, failure = null) } }
+    }
+
     /** Efface l'enregistrement et la recette qui en a été tirée. */
     fun delete() {
         pause()
@@ -119,7 +134,7 @@ class Dictations(
         heard = 0
         work?.cancel()
         work = null
-        _formatting.value = false
+        _attempt.value = null
         store.delete()
     }
 
@@ -136,18 +151,24 @@ class Dictations(
         }
     }
 
-    /** Demande la recette à Gemini, une seule fois : une réponse déjà obtenue n'est pas redemandée. */
+    /** Les secondes avant la prochaine tentative, 0 si elle est en route. */
+    fun secondsLeft(): Int = _attempt.value?.nextAt?.let { ((it - now() + 999) / 1_000).coerceAtLeast(0).toInt() } ?: 0
+
+    /**
+     * Demande la recette à Gemini, avec d'autres tentatives s'il est indisponible.
+     * Une réponse déjà obtenue n'est pas redemandée.
+     */
     fun format() {
         val dictation = current.value?.takeIf { it.finished && it.recipe == null } ?: return
         // Sans clé, le résultat reste vide et l'écran dit quoi faire.
         val key = vault.read() ?: return
-        if (_formatting.value) return
-        _formatting.value = true
+        if (_attempt.value != null) return
+        _attempt.value = Attempt(1)
         work = scope.launch {
             store.update(dictation.id) { it.copy(failure = null) }
             val answer = try {
                 val voice = withContext(Dispatchers.IO) { packVoice(store.audio(dictation.id)) }
-                gemini.format(key, voice)
+                ask(key, voice)
             } catch (_: IOException) {
                 GeminiAnswer.Failure(FailureReason.OTHER)
             }
@@ -159,11 +180,28 @@ class Dictations(
                     is GeminiAnswer.Failure -> it.copy(failure = answer.reason)
                 }
             }
-            _formatting.value = false
+            _attempt.value = null
+        }
+    }
+
+    private suspend fun ask(key: String, voice: Voice): GeminiAnswer {
+        var number = 1
+        while (true) {
+            val answer = gemini.format(key, voice)
+            if (answer !is GeminiAnswer.Failure || !Attempts.triesAgain(answer.reason, number)) return answer
+            // Supprimée pendant la demande : rien à redemander, ni à afficher.
+            currentCoroutineContext().ensureActive()
+            number++
+            val nextAt = now() + Attempts.WAIT_MS
+            _attempt.value = Attempt(number, nextAt)
+            // L'horloge est relue souvent : après une veille, la tentative en retard part tout de suite.
+            while (now() < nextAt) delay(CHECK_MS)
+            _attempt.value = Attempt(number)
         }
     }
 
     private companion object {
         const val MIN_KEY = 30
+        const val CHECK_MS = 500L
     }
 }
