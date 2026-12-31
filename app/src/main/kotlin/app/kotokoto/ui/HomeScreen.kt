@@ -5,9 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +23,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,10 +45,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kotokoto.R
+import app.kotokoto.core.Category
 import app.kotokoto.core.Recipe
+import app.kotokoto.core.RecipeSearch
 import app.kotokoto.core.RecipeText
 
+private const val HEADER = "header"
+private const val SEARCH = "search"
+private const val CATEGORIES = "categories"
+private const val NOTHING = "nothing"
+
 /** [recipes] vaut `null` tant que le carnet n'est pas lu : rien ne clignote à l'ouverture. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     recipes: List<Recipe>?,
@@ -48,38 +65,63 @@ fun HomeScreen(
     message: String? = null,
     actions: @Composable () -> Unit,
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf<Category?>(null) }
+    val clear = {
+        query = ""
+        category = null
+    }
+    // Les recettes importées ne restent pas cachées par une ancienne recherche.
+    LaunchedEffect(message) { if (message != null) clear() }
     ScreenFrame {
         Box(Modifier.weight(1f)) {
-            Notebook(recipes, onOpen) { HomeHeader(onSettings) }
+            // Une seule branche pour le carnet pas encore lu ou vide : l'en-tête n'est pas recréé, un toucher pendant la
+            // lecture n'est pas perdu.
+            if (recipes.isNullOrEmpty()) {
+                Column(Modifier.fillMaxSize()) {
+                    HomeHeader(onSettings)
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (recipes != null) EmptyNotebook() }
+                }
+            } else {
+                Notebook(recipes, query, { query = it }, category, { category = it }, clear, onOpen) { HomeHeader(onSettings) }
+            }
             if (message != null) MessageBar(message, Modifier.align(Alignment.BottomCenter))
         }
-        BottomBar { actions() }
+        // Avec le clavier ouvert, la place va aux recettes trouvées.
+        if (!WindowInsets.isImeVisible) BottomBar { actions() }
     }
 }
 
 @Composable
-private fun Notebook(recipes: List<Recipe>?, onOpen: (String) -> Unit, header: @Composable () -> Unit) {
-    // Une seule branche pour le carnet pas encore lu ou vide : l'en-tête n'est pas recréé, un toucher pendant la
-    // lecture n'est pas perdu.
-    if (recipes.isNullOrEmpty()) {
-        Column(Modifier.fillMaxSize()) {
-            header()
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (recipes != null) EmptyNotebook() }
-        }
-    } else {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            item { Box(Modifier.padding(bottom = 8.dp)) { header() } }
-            items(recipes, key = { it.id }) { RecipeCard(it) { onOpen(it.id) } }
-        }
+private fun Notebook(
+    recipes: List<Recipe>,
+    query: String,
+    onQuery: (String) -> Unit,
+    category: Category?,
+    onCategory: (Category?) -> Unit,
+    onClear: () -> Unit,
+    onOpen: (String) -> Unit,
+    header: @Composable () -> Unit,
+) {
+    val categories = remember(recipes) { RecipeSearch.categories(recipes) }
+    // La dernière recette d'une catégorie peut avoir disparu : le filtre ne cache alors plus rien.
+    val kept = category?.takeIf { it in categories }
+    val found = remember(recipes, query, kept) { RecipeSearch.find(recipes, query, kept) }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item(HEADER) { Box(Modifier.padding(bottom = 8.dp)) { header() } }
+        item(SEARCH) { SearchField(query, onQuery, Modifier.padding(horizontal = 20.dp)) }
+        if (categories.isNotEmpty()) item(CATEGORIES) { CategoryFilter(categories, kept, onCategory) }
+        if (found.isEmpty()) item(NOTHING) { NothingFound(query, onClear) }
+        items(found, key = { it.recipe.id }) { RecipeCard(it.recipe, it.with) { onOpen(it.recipe.id) } }
     }
 }
 
 @Composable
-private fun RecipeCard(recipe: Recipe, onClick: () -> Unit) {
+private fun RecipeCard(recipe: Recipe, with: List<String>, onClick: () -> Unit) {
     val colors = Kotokoto.colors
     val details = listOfNotNull(
         recipe.from.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.recipe_from, it) },
@@ -100,6 +142,9 @@ private fun RecipeCard(recipe: Recipe, onClick: () -> Unit) {
             }
             if (details.isNotEmpty()) {
                 Text(details, color = colors.textSecondary, fontSize = 13.sp, lineHeight = 18.sp)
+            }
+            if (with.isNotEmpty()) {
+                Text(stringResource(R.string.search_with, with.joinToString(", ")), color = colors.text, fontSize = 13.sp, lineHeight = 18.sp)
             }
         }
     }

@@ -1,5 +1,11 @@
 # Historique
 
+## 0.11.0
+
+- Recherche sur l'accueil, par titre, ingrédient ou « recette de ». Les accents, les majuscules et le pluriel ne comptent pas.
+- Filtre par catégorie, à combiner avec la recherche. Seules les catégories présentes dans le carnet sont proposées.
+- L'écran reste allumé tant qu'une recette est ouverte.
+
 ## 0.10.2
 
 - Une recette s'envoie en texte ou en fichier, avec deux boutons : WhatsApp ignore le texte joint à un fichier.

@@ -2,7 +2,6 @@ package app.kotokoto.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,11 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,11 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -153,27 +147,7 @@ private fun Categories(selected: Category?, onSelect: (Category?) -> Unit) {
         Text(stringResource(R.string.category), color = colors.textSecondary, fontSize = 13.sp, lineHeight = 18.sp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Category.entries.forEach { category ->
-                val on = category == selected
-                val content = if (on) Pastel.Ink else colors.text
-                Row(
-                    Modifier
-                        .clip(FieldShape)
-                        .background(if (on) Pastel.of(category) else colors.chip)
-                        .border(2.dp, if (on) colors.text else Color.Transparent, FieldShape)
-                        .toggleable(on, role = Role.Checkbox) { onSelect(if (it) category else null) }
-                        .heightIn(min = 44.dp)
-                        .padding(horizontal = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = content)
-                    Text(
-                        categoryName(category),
-                        color = content,
-                        fontSize = 14.sp,
-                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    )
-                }
+                CategoryChoice(category, category == selected) { onSelect(if (it) category else null) }
             }
         }
     }

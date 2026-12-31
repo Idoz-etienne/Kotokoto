@@ -1,7 +1,5 @@
 package app.kotokoto.core
 
-import java.text.Normalizer
-
 /**
  * Propose les unités d'un ingrédient (US-23).
  *
@@ -47,15 +45,7 @@ class UnitSuggestions(past: List<Ingredient>) {
     companion object {
         const val MAX = 4
 
-        private val ACCENTS = Regex("\\p{Mn}+")
-        private val SEPARATORS = Regex("[^a-z0-9]+")
-
         /** « Œufs », « oeuf » et « ŒUF » désignent le même ingrédient. */
-        internal fun key(name: String): String =
-            Normalizer.normalize(name.lowercase().replace("œ", "oe"), Normalizer.Form.NFD)
-                .replace(ACCENTS, "")
-                .split(SEPARATORS)
-                .filter { it.isNotEmpty() }
-                .joinToString(" ") { if (it.length > 3) it.trimEnd('s', 'x') else it }
+        internal fun key(name: String): String = words(name).joinToString(" ", transform = ::singular)
     }
 }

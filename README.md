@@ -4,7 +4,7 @@ Les recettes de famille, dans un carnet Android qui marche sans compte et sans r
 
 ## Où en est l'app
 
-Version 0.10.2 : on peut écrire, lire, corriger, supprimer, exporter et importer des recettes. L'app suggère l'unité de chaque ingrédient. Un essai de dictée existe dans l'app de test.
+Version 0.11.0 : on peut écrire, lire, chercher, corriger, supprimer, exporter et importer des recettes. L'app suggère l'unité de chaque ingrédient. Un essai de dictée existe dans l'app de test.
 L'historique est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Organisation

@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -26,7 +27,7 @@ import app.kotokoto.core.Recipe
 import app.kotokoto.core.RecipeText
 import app.kotokoto.data.RecipeExport
 
-/** Lire une recette : un champ vide ne s'affiche pas. */
+/** Lire une recette : un champ vide ne s'affiche pas, et l'écran reste allumé pour cuisiner. */
 @Composable
 fun RecipeScreen(recipe: Recipe, export: RecipeExport, onBack: () -> Unit, onEdit: () -> Unit) {
     val colors = Kotokoto.colors
@@ -34,6 +35,7 @@ fun RecipeScreen(recipe: Recipe, export: RecipeExport, onBack: () -> Unit, onEdi
         Column(
             Modifier
                 .fillMaxSize()
+                .keepScreenOn()
                 .verticalScroll(rememberScrollState()),
         ) {
             ScreenHeader(recipe.title, onBack, stringResource(R.string.edit), onEdit)
