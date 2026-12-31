@@ -1,5 +1,6 @@
 package app.kotokoto.data
 
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
@@ -35,6 +36,7 @@ data class RecipeRow(
     @ColumnInfo(name = "from_name") val from: String,
     val category: String?,
     val servings: Int?,
+    @ColumnInfo(name = "servings_max") val servingsMax: Int?,
     @ColumnInfo(name = "prep_minutes") val prepMinutes: Int?,
     @ColumnInfo(name = "cook_minutes") val cookMinutes: Int?,
     val note: String,
@@ -128,7 +130,9 @@ abstract class RecipeDao {
 
 @Database(
     entities = [NotebookRow::class, RecipeRow::class, IngredientRow::class, StepRow::class],
-    version = 1,
+    version = 2,
+    // 2 : le haut de la fourchette de personnes (0.13.1), une colonne vide dans les recettes déjà là.
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
     exportSchema = true,
 )
 abstract class KotokotoDatabase : RoomDatabase() {

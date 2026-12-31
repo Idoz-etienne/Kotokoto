@@ -17,6 +17,8 @@ data class DraftRecipe(
     val ingredients: List<DraftIngredient>,
     val steps: List<String>,
     val note: String?,
+    /** Le haut de la fourchette, « 6 à 8 personnes ». */
+    @SerialName("servings_max") val servingsMax: Int? = null,
 )
 
 @Serializable

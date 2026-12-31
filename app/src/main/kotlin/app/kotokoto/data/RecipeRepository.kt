@@ -77,6 +77,7 @@ private fun RecipeWithDetails.toRecipe() = Recipe(
     // Une catégorie retirée de l'app (« Goûter ») vaut « sans catégorie ».
     category = Category.entries.firstOrNull { it.name == recipe.category },
     servings = recipe.servings,
+    servingsMax = recipe.servingsMax,
     prepMinutes = recipe.prepMinutes,
     cookMinutes = recipe.cookMinutes,
     ingredients = ingredients.sortedBy { it.position }.map { Ingredient(it.id, it.name, it.quantity, it.unit) },
@@ -88,7 +89,8 @@ private fun RecipeWithDetails.toRecipe() = Recipe(
 
 private fun Recipe.toRows() = RecipeWithDetails(
     recipe = RecipeRow(
-        id, notebookId, title, from, category?.name, servings, prepMinutes, cookMinutes, note, createdAt, updatedAt,
+        id, notebookId, title, from, category?.name, servings, servingsMax, prepMinutes, cookMinutes, note,
+        createdAt, updatedAt,
     ),
     ingredients = ingredients.mapIndexed { i, it -> IngredientRow(it.id, id, i, it.name, it.quantity, it.unit) },
     steps = steps.mapIndexed { i, it -> StepRow(it.id, id, i, it.text) },
