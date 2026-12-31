@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="trial_title">Essai de dictée</string>
-    <string name="trial_intro">Dictez 10 recettes que vous connaissez bien. Il en reste %1$d.</string>
-    <string name="trial_intro_done">Les 10 dictées sont faites, merci. Le bilan est en bas de la page.</string>
-    <string name="trial_privacy">Pour cet essai, l’enregistrement de votre voix et sa transcription partent chez Google (Gemini), qui met la recette en forme. Le reste de votre carnet reste sur ce téléphone.</string>
+    <string name="dictate">Dicter une recette</string>
+    <string name="dictate_unavailable">Indisponible sans clé</string>
+    <string name="dictate_needs_key">Dicter demande une clé</string>
+    <string name="dictate_needs_key_text">Avec une clé Gemini, gratuite, vous racontez votre recette et l’app la met en forme. Les réglages vous montrent comment l’obtenir.</string>
+    <string name="open_settings">Ouvrir les réglages</string>
+    <string name="later">Plus tard</string>
 
-    <string name="trial_key_missing">À saisir pour comparer les réponses</string>
-    <string name="trial_key_add">Saisir</string>
+    <string name="trial_title">Essai de dictée</string>
+    <string name="trial_intro">Dictez 10 recettes que vous connaissez bien. Il en reste %1$d. Vos dictées ne vont pas encore dans votre carnet.</string>
+    <string name="trial_intro_done">Les 10 dictées sont faites, merci. Le bilan est en bas de la page.</string>
+    <string name="trial_privacy">Pour cet essai, l’enregistrement de votre voix part chez Google (Gemini), qui met la recette en forme. Le reste de votre carnet reste sur ce téléphone.</string>
 
     <string name="dictation">Dictée</string>
     <string name="key">Clé Gemini</string>
@@ -59,8 +63,6 @@
     <string name="trial_summary">Bilan</string>
     <string name="trial_summary_line">Ingrédients justes : %1$s sur 10\nQuantités inventées : %2$d\nPassages perdus : %3$d\nCorrection : %4$s min en moyenne\nAvis donnés : %5$d</string>
 
-    <string name="trial_not_transcribed">Dictées que le téléphone n’a pas su transcrire : %1$d</string>
-
     <string name="tip_plain">Racontez la recette comme à un proche, avec les quantités.</string>
     <string name="tip_noisy">Laissez la hotte ou la radio allumée, puis racontez la recette.</string>
     <string name="tip_short_pause">Pendant la recette, mettez en pause quelques secondes, puis reprenez.</string>
@@ -83,18 +85,9 @@
     <string name="rec_unavailable">Le micro est occupé par une autre app. Réessayez dans un instant.</string>
     <string name="rec_open_settings">Ouvrir les réglages</string>
 
-    <string name="route_voice">Voix</string>
-    <string name="route_text">Texte</string>
     <string name="result_listening">Gemini écoute votre dictée et met la recette en forme.</string>
-    <string name="result_text">Transcription</string>
     <string name="result_to_complete">À compléter</string>
-    <string name="result_transcribing">Je transcris votre dictée sur ce téléphone. Cela peut prendre un moment.</string>
-    <string name="result_downloading">Le téléphone télécharge d’abord de quoi reconnaître le français.</string>
-    <string name="result_formatting">Gemini met en forme la transcription.</string>
     <string name="result_retry">Réessayer</string>
-    <string name="result_no_words">Aucun mot reconnu. Votre enregistrement est gardé : réessayez, ou recommencez plus près du micro.</string>
-    <string name="result_speech_failed">La transcription n’a pas abouti (%1$s). Votre enregistrement est gardé, vous pouvez réessayer.</string>
-    <string name="result_speech_unsupported">Ce téléphone ne propose pas encore la transcription en français. Votre enregistrement est gardé.</string>
     <string name="fail_no_key">Saisissez votre clé Gemini dans les réglages, puis réessayez. Votre dictée est gardée.</string>
     <string name="fail_key">Google n’accepte pas cette clé. Vérifiez-la dans Google AI Studio ou changez-la dans les réglages, puis réessayez.</string>
     <string name="fail_daily_limit">Le nombre de demandes gratuites du jour est atteint. Votre dictée est gardée, réessayez demain matin.</string>
@@ -105,7 +98,7 @@
     <string name="fail_unreadable">La réponse est arrivée incomplète. Vous pouvez réessayer.</string>
     <string name="fail_other">Gemini n’a pas pu répondre. Vous pouvez réessayer.</string>
 
-    <string name="review_title">Votre avis sur « %1$s »</string>
+    <string name="review_title">Votre avis</string>
     <string name="review_right">Ingrédients justes, sur %1$d</string>
     <string name="review_invented">Quantité inventée ?</string>
     <string name="review_lost">Passage perdu ?</string>

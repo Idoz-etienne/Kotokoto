@@ -53,7 +53,7 @@ class SettingsTest {
         var recipes by mutableStateOf<List<Recipe>?>(null)
         var opened = 0
         compose.activity.runOnUiThread {
-            compose.activity.setContent { KotokotoTheme { HomeScreen(recipes, {}, {}, { opened++ }) } }
+            compose.activity.setContent { KotokotoTheme { HomeScreen(recipes, {}, { opened++ }) {} } }
         }
         listOf(emptyList(), listOf(tartiflette)).forEachIndexed { index, read ->
             recipes = null

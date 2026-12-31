@@ -19,7 +19,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.kotokoto.KotokotoApp
 import app.kotokoto.trial.DictationSettings
-import app.kotokoto.trial.TrialEntry
+import app.kotokoto.trial.HomeActions
 import app.kotokoto.trial.trialScreens
 
 private object Route {
@@ -41,10 +41,10 @@ fun KotokotoNavigation(app: KotokotoApp) {
             HomeScreen(
                 recipes,
                 onOpen = { nav.open(Route.recipe(it)) },
-                onWrite = { nav.open(Route.NEW) },
                 onSettings = { nav.open(Route.SETTINGS) },
-                extraAction = { TrialEntry { nav.open(it) } },
-            )
+            ) {
+                HomeActions(app, Route.SETTINGS, onWrite = { nav.open(Route.NEW) }, onOpen = { nav.open(it) })
+            }
         }
         composable(Route.SETTINGS) {
             val theme by app.settings.theme.collectAsStateWithLifecycle()
@@ -56,7 +56,7 @@ fun KotokotoNavigation(app: KotokotoApp) {
             recipe?.let { RecipeScreen(it, onBack = { nav.back() }, onEdit = { nav.open(Route.edit(id)) }) }
         }
         composable(Route.NEW) { Editor(app, nav, recipeId = null) }
-        trialScreens(app, nav, Route.SETTINGS, onOpen = { nav.open(it) }, onBack = { nav.back() })
+        trialScreens(app, nav, onOpen = { nav.open(it) }, onBack = { nav.back() })
         composable(Route.EDIT) { entry -> Editor(app, nav, entry.arguments?.getString("id").orEmpty()) }
     }
 }

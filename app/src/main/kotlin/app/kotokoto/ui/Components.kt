@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -151,6 +152,13 @@ fun SecondaryButton(text: String, onClick: () -> Unit, @DrawableRes icon: Int? =
     WideButton(text, onClick, Color.Transparent, colors.text, BorderStroke(1.dp, colors.border), icon, 48.dp)
 }
 
+/** Grisé, mais toujours touchable : [onClick] explique pourquoi l'action n'est pas possible. */
+@Composable
+fun UnavailableButton(text: String, state: String, onClick: () -> Unit, @DrawableRes icon: Int? = null) {
+    val colors = Kotokoto.colors
+    WideButton(text, onClick, colors.chip, colors.textSecondary, null, icon, 52.dp, Modifier.semantics { stateDescription = state })
+}
+
 @Composable
 fun DangerButton(text: String, onClick: () -> Unit) {
     WideButton(text, onClick, Color.Transparent, Kotokoto.colors.error, null, null, 48.dp)
@@ -165,9 +173,10 @@ private fun WideButton(
     border: BorderStroke?,
     icon: Int?,
     minHeight: Dp,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(ButtonShape)
             .background(background)

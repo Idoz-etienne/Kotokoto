@@ -1,8 +1,11 @@
 package app.kotokoto.trial
 
 import android.Manifest
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
@@ -10,17 +13,18 @@ import app.kotokoto.KotokotoApp
 import app.kotokoto.MainActivity
 import app.kotokoto.NotebookRobot
 import app.kotokoto.capture
-import app.kotokoto.core.dictation.DictationInput
+import app.kotokoto.captureDialog
 import app.kotokoto.core.dictation.DraftIngredient
 import app.kotokoto.core.dictation.DraftRecipe
 import app.kotokoto.core.dictation.FailureReason
 import app.kotokoto.core.dictation.GeminiAnswer
-import app.kotokoto.core.dictation.Route
+import app.kotokoto.core.dictation.Voice
 import java.io.File
 import java.time.Clock
-import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -30,7 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** US-06, de l'écran aux fichiers. Le micro, la transcription et Gemini sont remplacés par des faux. */
+/** US-06, de l'écran aux fichiers. Le micro et Gemini sont remplacés par des faux. */
 @RunWith(RobolectricTestRunner::class)
 class TrialTest {
 
@@ -43,19 +47,16 @@ class TrialTest {
 
     private val mic = FakeMic()
     private val vault = FakeVault()
-    private var transcript: Transcript = Transcript.Text("Alors le crumble de Mamie, 4 pommes, du sucre")
-    private var answer: (Route) -> GeminiAnswer = { GeminiAnswer.Draft(crumble) }
-    private val asked = CopyOnWriteArrayList<Route>()
+    @Volatile private var answer: GeminiAnswer = GeminiAnswer.Draft(crumble)
+    private val asked = AtomicInteger()
 
     private fun trial() = Trial(
         TrialStore(folder, Clock.systemUTC()),
         mic,
-        { _, _ -> transcript },
-        { DictationInput.Voice(it.readBytes(), "audio/test") },
-        { _, input ->
-            val route = if (input is DictationInput.Voice) Route.VOICE else Route.TEXT
-            asked += route
-            answer(route)
+        { Voice(it.readBytes(), "audio/test") },
+        { _, _ ->
+            asked.incrementAndGet()
+            answer
         },
         { null },
         vault,
@@ -65,8 +66,14 @@ class TrialTest {
     @Before
     fun prepare() {
         shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO)
-        vault.key = KEY
+        opensWith(KEY)
+    }
+
+    /** L'accueil se redessine : il doit lire le faux coffre, pas le vrai. */
+    private fun opensWith(key: String?) {
+        vault.key = key
         Trials.set(app, trial())
+        compose.activityRule.scenario.recreate()
     }
 
     private fun NotebookRobot.dictates(seconds: Int = 102) {
@@ -76,9 +83,9 @@ class TrialTest {
     }
 
     @Test
-    fun `US-06 dicter, comparer et donner son avis`() = with(person) {
-        taps("Essai de dictée")
-        sees("Dictez 10 recettes que vous connaissez bien. Il en reste 10.")
+    fun `US-06 dicter et donner son avis`() = with(person) {
+        taps("Dicter une recette")
+        seesPart("Il en reste 10. Vos dictées ne vont pas encore dans votre carnet.")
         compose.activity.capture("essai-clair")
         taps("Commencer une dictée")
         dictates()
@@ -89,14 +96,12 @@ class TrialTest {
         sees("Crumble aux pommes")
         sees("À compléter")
         compose.activity.capture("essai-resultat-clair")
-        assertEquals(Route.entries.toSet(), asked.toSet())
+        assertEquals(1, asked.get())
 
         scrollsAndTaps("Enregistrer mon avis")
         sees("Répondez aux quatre questions pour enregistrer votre avis.")
         givesReview()
-        sees("Votre avis sur « Texte »")
-        givesReview()
-        sees("Dictez 10 recettes que vous connaissez bien. Il en reste 9.")
+        seesPart("Il en reste 9.")
         sees("1 sur 4")
         sees("Bilan")
         seesPart("Ingrédients justes : 10,0 sur 10")
@@ -111,7 +116,7 @@ class TrialTest {
 
     @Test
     fun `US-06 une dictee en pause se retrouve apres la fermeture de l app`() = with(person) {
-        taps("Essai de dictée")
+        taps("Dicter une recette")
         taps("App fermée")
         dictates(30)
         // L'app passe en arrière-plan : le micro s'arrête, le son est gardé.
@@ -133,7 +138,7 @@ class TrialTest {
 
     @Test
     fun `US-06 l enregistrement s arrete a 10 minutes`() = with(person) {
-        taps("Essai de dictée")
+        taps("Dicter une recette")
         taps("Commencer une dictée")
         dictates(600)
         mic.stop()
@@ -143,82 +148,48 @@ class TrialTest {
     }
 
     @Test
-    fun `US-06 sans cle la dictee est gardee`() = with(person) {
-        vault.key = null
-        Trials.set(app, trial())
-        taps("Essai de dictée")
-        sees("À saisir pour comparer les réponses")
-        taps("Commencer une dictée")
-        dictates()
-        taps("Mettre en pause")
-        taps("Terminer")
-        seesPart("Saisissez votre clé Gemini")
-        assertTrue(asked.isEmpty())
-        taps("Retour")
-        taps("Saisir")
-        sees("Réglages")
+    fun `US-14 sans cle dicter est grise et explique pourquoi`() = with(person) {
+        opensWith(null)
+        sees("Dicter une recette")
+        compose.onNodeWithText("Dicter une recette").assert(hasStateDescription("Indisponible sans clé"))
+        compose.activity.capture("accueil-sans-cle-clair")
+        taps("Dicter une recette")
+        sees("Dicter demande une clé")
+        captureDialog("dicter-sans-cle-clair")
+        taps("Plus tard")
+        seesNot("Dicter demande une clé")
+        taps("Dicter une recette")
+        taps("Ouvrir les réglages")
         fills("Clé Gemini", KEY)
         scrollsAndTaps("Enregistrer la clé")
         sees("Enregistrée, se termine par 7Q2k")
         taps("Retour")
+        compose.activity.capture("accueil-avec-cle-clair")
+        taps("Dicter une recette")
+        sees("Vos dictées")
+    }
+
+    @Test
+    fun `US-06 la limite du jour garde la dictee, et Reessayer la renvoie`() = with(person) {
+        answer = GeminiAnswer.Failure(FailureReason.DAILY_LIMIT)
+        taps("Dicter une recette")
+        taps("Commencer une dictée")
+        dictates()
+        taps("Mettre en pause")
+        taps("Terminer")
+        sees("Le nombre de demandes gratuites du jour est atteint. Votre dictée est gardée, réessayez demain matin.")
+        compose.activity.capture("essai-limite-clair")
+        val store = Trials.of(app).store
+        assertEquals(102L * Pcm.BYTES_PER_SECOND, store.audio(store.dictations.value.single().id).length())
+        // Rouvrir la dictée ne redemande rien : la limite du jour n'est pas gaspillée.
+        taps("Retour")
         taps("Avis à donner")
-        sees("Crumble aux pommes")
-    }
-
-    @Test
-    fun `US-06 apres un echec seul le chemin en echec est redemande`() = with(person) {
-        answer = { if (it == Route.VOICE) GeminiAnswer.Failure(FailureReason.NO_NETWORK) else GeminiAnswer.Draft(crumble) }
-        taps("Essai de dictée")
-        taps("Commencer une dictée")
-        dictates()
-        taps("Mettre en pause")
-        taps("Terminer")
-        sees("Pas de réseau. Votre dictée est gardée, réessayez une fois en ligne.")
-        asked.clear()
-        answer = { GeminiAnswer.Draft(crumble) }
+        sees("Réessayer")
+        assertEquals(1, asked.get())
+        answer = GeminiAnswer.Draft(crumble)
         taps("Réessayer")
-        sees("Votre avis sur « Voix »")
-        assertEquals(listOf(Route.VOICE), asked)
-        taps("Transcription")
-        sees("Alors le crumble de Mamie, 4 pommes, du sucre")
-    }
-
-    @Test
-    fun `US-06 une transcription vide n empeche pas Gemini d ecouter la voix`() = with(person) {
-        transcript = Transcript.Text(" ")
-        taps("Essai de dictée")
-        taps("Commencer une dictée")
-        dictates()
-        taps("Mettre en pause")
-        taps("Terminer")
-        sees("Votre avis sur « Voix »")
-        assertEquals(listOf(Route.VOICE), asked)
-        taps("Texte")
-        seesPart("Aucun mot reconnu.")
-        taps("Voix")
-        givesReview()
-        // Rien à juger côté texte : la dictée est faite, et le bilan le dit.
-        sees("1 sur 4")
-        sees("Dictées que le téléphone n’a pas su transcrire : 1")
-    }
-
-    @Test
-    fun `US-06 une transcription ratee se redemande sans renvoyer la voix`() = with(person) {
-        transcript = Transcript.Failed("ML Kit 9")
-        taps("Essai de dictée")
-        taps("Commencer une dictée")
-        dictates()
-        taps("Mettre en pause")
-        taps("Terminer")
-        sees("Votre avis sur « Voix »")
-        taps("Transcription")
-        seesPart("La transcription n’a pas abouti (ML Kit 9).")
-        transcript = Transcript.Text("Quatre pommes")
-        taps("Réessayer")
-        sees("Quatre pommes")
-        taps("Texte")
-        sees("Votre avis sur « Texte »")
-        assertEquals(listOf(Route.VOICE, Route.TEXT), asked)
+        sees("Votre avis")
+        assertEquals(2, asked.get())
     }
 
     @Test
@@ -228,14 +199,15 @@ class TrialTest {
             """{"id":"ancienne","kind":"NOISY","createdAt":5,"finished":true,"text":"4 pommes","results":{"OPUS":{"failure":"NO_CREDIT"}}}""",
         )
         val dictation = TrialStore(folder, Clock.systemUTC()).get("ancienne")!!
-        assertEquals("4 pommes", dictation.text)
-        assertTrue(dictation.results.isEmpty())
+        assertTrue(dictation.finished)
+        assertNull(dictation.result)
     }
 
     @Test
     @Config(qualifiers = "+night")
     fun `US-06 l essai en sombre`() = with(person) {
-        taps("Essai de dictée")
+        compose.activity.capture("accueil-avec-cle-sombre")
+        taps("Dicter une recette")
         sees("Vos dictées")
         compose.activity.capture("essai-sombre")
         taps("Commencer une dictée")

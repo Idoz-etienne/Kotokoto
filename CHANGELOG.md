@@ -1,5 +1,10 @@
 # Historique
 
+## 0.7.0
+
+- App de test seulement : la dictée n'envoie plus que la voix à Gemini, une seule fois. La transcription par le téléphone disparaît.
+- App de test seulement : « Dicter une recette » sur l'accueil, grisée avec une explication tant qu'il n'y a pas de clé.
+
 ## 0.6.0
 
 - Menu sur l'accueil, qui mène aux réglages.

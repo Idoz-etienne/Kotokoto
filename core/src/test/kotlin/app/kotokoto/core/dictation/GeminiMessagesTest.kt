@@ -23,26 +23,20 @@ class GeminiMessagesTest {
         {"text":"Je réfléchis","thought":true}${texts.joinToString("") { ",{\"text\":${JsonPrimitive(it)}}" }}
         ]},"finishReason":"$stop"}],"usageMetadata":{}}"""
 
-    private fun parts(input: DictationInput) = Json.parseToJsonElement(GeminiMessages.request(input)).jsonObject
+    private fun parts(voice: Voice) = Json.parseToJsonElement(GeminiMessages.request(voice)).jsonObject
         .getValue("contents").jsonArray.single().jsonObject.getValue("parts").jsonArray.map { it.jsonObject }
-
-    @Test
-    fun `la transcription part telle quelle`() {
-        val sent = parts(DictationInput.Text("Un \"crumble\"\nde Mamie")).single().getValue("text").jsonPrimitive.content
-        assertTrue(sent.contains("Un \"crumble\"\nde Mamie"))
-    }
 
     @Test
     fun `la voix part entiere avec son format`() {
         val sound = ByteArray(1_000) { it.toByte() }
-        val sent = parts(DictationInput.Voice(sound, "audio/m4a")).first().getValue("inlineData").jsonObject
+        val sent = parts(Voice(sound, "audio/m4a")).first().getValue("inlineData").jsonObject
         assertEquals("audio/m4a", sent.getValue("mimeType").jsonPrimitive.content)
         assertArrayEquals(sound, Base64.getDecoder().decode(sent.getValue("data").jsonPrimitive.content))
     }
 
     @Test
     fun `la requete demande le format attendu et aucun journal`() {
-        val body = Json.parseToJsonElement(GeminiMessages.request(DictationInput.Text("x"))).jsonObject
+        val body = Json.parseToJsonElement(GeminiMessages.request(Voice(ByteArray(1), "audio/m4a"))).jsonObject
         assertEquals("false", body.getValue("store").jsonPrimitive.content)
         val format = body.getValue("generationConfig").jsonObject.getValue("responseFormat").jsonObject.getValue("text").jsonObject
         assertEquals("APPLICATION_JSON", format.getValue("mimeType").jsonPrimitive.content)

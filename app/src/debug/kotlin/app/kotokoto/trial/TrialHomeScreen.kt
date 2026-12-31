@@ -23,12 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kotokoto.R
-import app.kotokoto.core.dictation.Route
 import app.kotokoto.ui.BottomBar
 import app.kotokoto.ui.Card
 import app.kotokoto.ui.Kotokoto
@@ -42,12 +40,12 @@ import java.util.Locale
 /** Une situation de l'essai et ce qu'il reste à y faire. */
 private data class Line(val kind: Kind, val all: List<Dictation>, val started: Dictation?) {
     val finished = all.filter { it.finished }
-    val toReview = finished.firstOrNull { !it.reviewed }
+    val toReview = finished.firstOrNull { it.result?.review == null }
     val complete get() = finished.size >= kind.target
 }
 
 @Composable
-fun TrialHomeScreen(trial: Trial, onBack: () -> Unit, onRecord: (String) -> Unit, onResult: (String) -> Unit, onKey: () -> Unit) {
+fun TrialHomeScreen(trial: Trial, onBack: () -> Unit, onRecord: (String) -> Unit, onResult: (String) -> Unit) {
     val colors = Kotokoto.colors
     val dictations by trial.store.dictations.collectAsStateWithLifecycle()
     val lines = Kind.entries.map { kind ->
@@ -74,7 +72,6 @@ fun TrialHomeScreen(trial: Trial, onBack: () -> Unit, onRecord: (String) -> Unit
                     fontSize = 16.sp,
                     lineHeight = 23.sp,
                 )
-                KeyCard(trial, onKey)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionTitle(stringResource(R.string.trial_dictations))
                     Card {
@@ -93,7 +90,7 @@ fun TrialHomeScreen(trial: Trial, onBack: () -> Unit, onRecord: (String) -> Unit
                         }
                     }
                 }
-                Summaries(dictations)
+                dictations.summary()?.let { Results(it) }
                 Text(stringResource(R.string.trial_privacy), color = colors.textSecondary, fontSize = 13.sp, lineHeight = 18.sp)
             }
         }
@@ -144,58 +141,28 @@ private fun KindRow(line: Line, onClick: () -> Unit) {
     }
 }
 
-/** La clé se saisit dans les réglages : ici, on voit seulement si elle est là. */
 @Composable
-private fun KeyCard(trial: Trial, onKey: () -> Unit) {
-    val ending by trial.keyEnding.collectAsStateWithLifecycle()
-    Card {
-        KeyLine(
-            ending?.let { stringResource(R.string.key_saved, it) } ?: stringResource(R.string.trial_key_missing),
-            stringResource(if (ending == null) R.string.trial_key_add else R.string.key_change),
-            onKey,
-        )
-    }
-}
-
-@Composable
-private fun Summaries(dictations: List<Dictation>) {
-    val colors = Kotokoto.colors
-    val summaries = Route.entries.mapNotNull { route -> dictations.summary(route)?.let { route to it } }
-    if (summaries.isEmpty()) return
+private fun Results(summary: Summary) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle(stringResource(R.string.trial_summary))
-        summaries.forEach { (route, summary) ->
-            Card {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(route.label), color = colors.text, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        stringResource(
-                            R.string.trial_summary_line,
-                            decimal(summary.rightOutOfTen),
-                            summary.invented,
-                            summary.lost,
-                            decimal(summary.minutes),
-                            summary.reviews,
-                        ),
-                        color = colors.textSecondary,
-                        fontSize = 14.sp,
-                        lineHeight = 21.sp,
-                    )
-                }
-            }
-        }
-        val missed = dictations.count { it.notTranscribed }
-        if (missed > 0) {
-            Text(stringResource(R.string.trial_not_transcribed, missed), color = colors.textSecondary, fontSize = 14.sp, lineHeight = 21.sp)
+        Card {
+            Text(
+                stringResource(
+                    R.string.trial_summary_line,
+                    decimal(summary.rightOutOfTen),
+                    summary.invented,
+                    summary.lost,
+                    decimal(summary.minutes),
+                    summary.reviews,
+                ),
+                Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                color = Kotokoto.colors.textSecondary,
+                fontSize = 14.sp,
+                lineHeight = 21.sp,
+            )
         }
     }
 }
-
-val Route.label: Int
-    get() = when (this) {
-        Route.VOICE -> R.string.route_voice
-        Route.TEXT -> R.string.route_text
-    }
 
 private fun decimal(value: Double) = String.format(Locale.FRANCE, "%.1f", value)
 

@@ -1,11 +1,10 @@
 package app.kotokoto.trial
 
-import app.kotokoto.core.dictation.DictationInput
 import app.kotokoto.core.dictation.DraftIngredient
 import app.kotokoto.core.dictation.DraftRecipe
 import app.kotokoto.core.dictation.FailureReason
 import app.kotokoto.core.dictation.GeminiAnswer
-import app.kotokoto.core.dictation.Route
+import app.kotokoto.core.dictation.Voice
 import com.sun.net.httpserver.HttpServer
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -52,13 +51,13 @@ class TrialPartsTest {
             start()
         }
         val client = HttpGeminiClient("http://127.0.0.1:${server.address.port}/")
-        val answer = runBlocking { client.format("ma-cle", DictationInput.Text("4 pommes")) }
+        val answer = runBlocking { client.format("ma-cle", Voice("4 pommes".toByteArray(), "audio/m4a")) }
         server.stop(0)
         assertEquals("ma-cle", header)
-        assertTrue("4 pommes" in body && "ma-cle" !in body)
+        assertTrue("audio/m4a" in body && "ma-cle" !in body)
         assertEquals(GeminiAnswer.Failure(FailureReason.KEY_REFUSED), answer)
         // Serveur éteint : la personne lit « Pas de réseau ».
-        val offline = runBlocking { client.format("ma-cle", DictationInput.Text("4 pommes")) }
+        val offline = runBlocking { client.format("ma-cle", Voice("4 pommes".toByteArray(), "audio/m4a")) }
         assertEquals(GeminiAnswer.Failure(FailureReason.NO_NETWORK), offline)
     }
 
@@ -89,9 +88,9 @@ class TrialPartsTest {
     @Test
     fun `US-06 le bilan ramene chaque dictee sur 10`() {
         fun dictation(ingredients: Int, review: Review) = Dictation(
-            "d$ingredients", Kind.PLAIN, 0, finished = true, text = "x",
-            results = mapOf(
-                Route.VOICE to RouteResult(
+            "d$ingredients", Kind.PLAIN, 0, finished = true,
+            answers = Answers(
+                VoiceResult(
                     DraftRecipe(null, null, null, null, null, List(ingredients) { DraftIngredient("i$it", null, null) }, emptyList(), null),
                     review = review,
                 ),
@@ -101,8 +100,8 @@ class TrialPartsTest {
             dictation(4, Review(4, invented = false, lost = false, minutes = 1)),
             dictation(5, Review(4, invented = true, lost = false, minutes = 2)),
         )
-        assertEquals(Summary(2, 9.0, 1, 0, 1.5), all.summary(Route.VOICE))
-        assertEquals(null, all.summary(Route.TEXT))
+        assertEquals(Summary(2, 9.0, 1, 0, 1.5), all.summary())
+        assertEquals(null, emptyList<Dictation>().summary())
         assertEquals(10, Kind.entries.sumOf { it.target })
     }
 }

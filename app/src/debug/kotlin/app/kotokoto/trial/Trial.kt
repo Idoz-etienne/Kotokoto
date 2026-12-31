@@ -1,13 +1,11 @@
 package app.kotokoto.trial
 
-import app.kotokoto.core.dictation.DictationInput
 import app.kotokoto.core.dictation.FailureReason
 import app.kotokoto.core.dictation.GeminiAnswer
-import app.kotokoto.core.dictation.Route
+import app.kotokoto.core.dictation.Voice
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,36 +14,21 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Où en est la transcription d'une dictée terminée. */
-sealed interface Work {
-    data object Transcribing : Work
-    data object Downloading : Work
-    data object NoWords : Work
-    data object Unsupported : Work
-    data class SpeechFailed(val detail: String) : Work
-}
-
 enum class KeyResult { INCOMPLETE, REFUSED, SAVED, SAVED_UNCHECKED }
 
 /** Tout l'essai de dictée. Il vit aussi longtemps que l'app, pour finir son travail écran fermé. */
 class Trial(
     val store: TrialStore,
     private val recorder: Recorder,
-    private val transcriber: Transcriber,
-    private val packVoice: (File) -> DictationInput.Voice,
+    private val packVoice: (File) -> Voice,
     private val gemini: GeminiClient,
     private val checker: KeyChecker,
     private val vault: KeyVault,
     private val scope: CoroutineScope,
 ) {
-    private val _work = MutableStateFlow<Map<String, Work>>(emptyMap())
-    val work: StateFlow<Map<String, Work>> = _work.asStateFlow()
-
-    /** Les dictées en cours de traitement, et les chemins où Gemini travaille. */
+    /** Les dictées que Gemini met en forme en ce moment. */
     private val _running = MutableStateFlow<Set<String>>(emptySet())
     val running: StateFlow<Set<String>> = _running.asStateFlow()
-    private val _asking = MutableStateFlow<Set<Pair<String, Route>>>(emptySet())
-    val asking: StateFlow<Set<Pair<String, Route>>> = _asking.asStateFlow()
 
     /** La dictée que le micro écoute en ce moment. */
     private val _listening = MutableStateFlow<String?>(null)
@@ -94,75 +77,30 @@ class Trial(
         process(id)
     }
 
-    /** Reprend le traitement là où il manque quelque chose. Ce qui est déjà obtenu n'est pas refait. */
+    /** Demande la recette à Gemini, une seule fois : une réponse déjà obtenue n'est pas redemandée. */
     fun process(id: String) {
         val dictation = store.get(id)?.takeIf { it.finished } ?: return
-        if (dictation.text != null && Route.entries.all { dictation.results[it]?.recipe != null }) return
-        if (id in _running.getAndUpdate { it + id }) return
+        // Sans clé, le résultat reste vide et l'écran dit quoi faire.
+        val key = vault.read() ?: return
+        if (dictation.result?.recipe != null || id in _running.getAndUpdate { it + id }) return
         scope.launch {
             try {
-                coroutineScope {
-                    launch {
-                        ask(id, Route.VOICE) { withContext(Dispatchers.IO) { packVoice(store.audio(id)) } }
-                    }
-                    launch {
-                        val text = dictation.text ?: transcribe(id) ?: return@launch
-                        ask(id, Route.TEXT) { DictationInput.Text(text) }
-                    }
+                store.setResult(id, null)
+                val voice = withContext(Dispatchers.IO) { packVoice(store.audio(id)) }
+                val result = when (val answer = gemini.format(key, voice)) {
+                    is GeminiAnswer.Draft -> VoiceResult(recipe = answer.recipe)
+                    is GeminiAnswer.Failure -> VoiceResult(failure = answer.reason)
                 }
+                store.setResult(id, result)
             } finally {
                 _running.update { it - id }
             }
         }
     }
 
-    private suspend fun transcribe(id: String): String? {
-        setWork(id, Work.Transcribing)
-        val wav = store.wav(id)
-        withContext(Dispatchers.IO) { Pcm.toWav(store.audio(id), wav) }
-        val transcript = transcriber.transcribe(wav) { setWork(id, Work.Downloading) }
-        wav.delete()
-        when (transcript) {
-            is Transcript.Failed -> setWork(id, Work.SpeechFailed(transcript.detail))
-            Transcript.Unsupported -> setWork(id, Work.Unsupported)
-            is Transcript.Text -> {
-                if (transcript.text.isNotBlank()) {
-                    store.update(id) { it.copy(text = transcript.text, notTranscribed = false) }
-                    setWork(id, null)
-                    return transcript.text
-                }
-                setWork(id, Work.NoWords)
-            }
-        }
-        store.update(id) { it.copy(notTranscribed = true) }
-        return null
+    fun review(id: String, review: Review) {
+        store.get(id)?.result?.let { store.setResult(id, it.copy(review = review)) }
     }
-
-    private suspend fun ask(id: String, route: Route, input: suspend () -> DictationInput) {
-        if (store.get(id)?.results?.get(route)?.recipe != null) return
-        // Sans clé, le résultat reste vide et l'écran dit quoi faire.
-        val key = vault.read() ?: return
-        _asking.update { it + (id to route) }
-        try {
-            store.update(id) { it.copy(results = it.results - route) }
-            val result = when (val answer = gemini.format(key, input())) {
-                is GeminiAnswer.Draft -> RouteResult(recipe = answer.recipe)
-                is GeminiAnswer.Failure -> RouteResult(failure = answer.reason)
-            }
-            store.update(id) { it.copy(results = it.results + (route to result)) }
-        } finally {
-            _asking.update { it - (id to route) }
-        }
-    }
-
-    fun review(id: String, route: Route, review: Review) {
-        store.update(id) { d ->
-            val result = d.results[route] ?: return@update d
-            d.copy(results = d.results + (route to result.copy(review = review)))
-        }
-    }
-
-    private fun setWork(id: String, work: Work?) = _work.update { if (work == null) it - id else it + (id to work) }
 
     private companion object {
         const val MIN_KEY = 30
