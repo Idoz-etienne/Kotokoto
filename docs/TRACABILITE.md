@@ -4,8 +4,8 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 
 | US | Ce qui est vérifié | Tests |
 | --- | --- | --- |
-| US-01 | Thème du téléphone, recettes conservées à la fermeture | `HomeScreenTest`, `RecipeRepositoryTest`, `NotebookTest` |
-| US-02 | Titre seul, tous les champs, titre manquant, ordre des lignes, question en quittant, saisie conservée, clavier fermé en touchant à côté, saisie en cours juste au-dessus du clavier, ligne validée en touchant à côté, « Suivant » ajoute une ligne | `SearchTest`, `KeyboardTest`, `NotebookTest`, `RecipeTest`, `AutoSaveTest` |
+| US-01 | Thème du téléphone, recettes conservées à la fermeture et au changement de version de la base | `HomeScreenTest`, `RecipeRepositoryTest`, `NotebookTest` |
+| US-02 | Titre seul, tous les champs, fourchette de personnes, titre manquant, ordre des lignes, question en quittant, saisie conservée, clavier fermé en touchant à côté, saisie en cours juste au-dessus du clavier, ligne validée en touchant à côté, « Suivant » ajoute une ligne | `SearchTest`, `KeyboardTest`, `NotebookTest`, `RecipeTest`, `ServingsTest`, `AutoSaveTest` |
 | US-03 | Carnet vide, tri, résumé, lecture, champs vides cachés, textes des ingrédients et des durées | `NotebookTest`, `HomeScreenTest`, `RecipeTest`, `RecipeTextTest` |
 | US-04 | Enregistrement automatique, texte enregistré en quittant son champ, en rangeant le clavier ou en quittant l'app, « Annuler » 5 secondes, retour immédiat, titre effacé | `NotebookTest`, `KeyboardTest`, `AutoSaveTest` |
 | US-05 | Confirmation, suppression, correction en attente ignorée | `NotebookTest` |
@@ -32,7 +32,7 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 À vérifier sur le téléphone à chaque version :
 
 - US-01 : installation par-dessus une version précédente, recettes conservées.
-- US-02 : confort du déplacement au doigt et de la saisie avec le clavier Samsung.
+- US-02 : confort du déplacement au doigt et de la saisie avec le clavier Samsung, tiret du clavier numérique.
 - US-07 : place des résultats quand le clavier Samsung est ouvert.
 - US-09 : écran vraiment allumé au-delà de la mise en veille du téléphone.
 - US-10 : écran Android de choix du dossier, envoi réel par WhatsApp ou par mail.

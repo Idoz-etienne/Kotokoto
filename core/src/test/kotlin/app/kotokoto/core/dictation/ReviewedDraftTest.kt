@@ -40,6 +40,16 @@ class ReviewedDraftTest {
     }
 
     @Test
+    fun `US-17 une fourchette de personnes dite est gardee`() {
+        fun read(min: Int?, max: Int?) =
+            review(DraftRecipe("Couscous", null, null, min, null, null, emptyList(), emptyList(), null, max)).recipe
+                .let { it.servings to it.servingsMax }
+        assertEquals(6 to 8, read(6, 8))
+        assertEquals(6 to null, read(6, 6))
+        assertEquals(6 to null, read(6, 0))
+    }
+
+    @Test
     fun `US-17 rien n est invente quand presque rien n est dit`() {
         val recipe = review(DraftRecipe(null, null, null, 0, -5, null, emptyList(), listOf("Mélanger."), null)).recipe
         assertEquals("", recipe.title)

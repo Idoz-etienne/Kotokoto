@@ -43,6 +43,8 @@ data class RecipeFile(
         val from: String = "",
         val category: String? = null,
         val servings: Int? = null,
+        /** Ajouté avec la 0.13.1. Une version plus ancienne l'ignore et garde [servings]. */
+        val servingsMax: Int? = null,
         val prepMinutes: Int? = null,
         val cookMinutes: Int? = null,
         val ingredients: List<Line> = emptyList(),
@@ -113,6 +115,7 @@ data class RecipeFile(
             // Une catégorie inconnue de cette version vaut « sans catégorie » : la recette passe quand même.
             category = Category.entries.firstOrNull { it.name == entry.category },
             servings = entry.servings,
+            servingsMax = entry.servingsMax,
             prepMinutes = entry.prepMinutes,
             cookMinutes = entry.cookMinutes,
             ingredients = entry.ingredients.map { Ingredient("", it.name, it.quantity, it.unit) },
@@ -128,6 +131,7 @@ data class RecipeFile(
             from = recipe.from,
             category = recipe.category?.name,
             servings = recipe.servings,
+            servingsMax = recipe.servingsMax,
             prepMinutes = recipe.prepMinutes,
             cookMinutes = recipe.cookMinutes,
             ingredients = recipe.ingredients.map { Line(it.name, it.quantity, it.unit) },

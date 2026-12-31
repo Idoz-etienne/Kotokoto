@@ -1,5 +1,11 @@
 # Historique
 
+## 0.13.1
+
+- Le nombre de personnes accepte une fourchette, « 6-8 ». Le clavier numérique affiche le tiret.
+- La fourchette suit la recette partout : lecture, envoi en texte, export, import. Les fichiers déjà exportés restent lisibles.
+- App de test : « pour 6 à 8 personnes », dit pendant la dictée, remplit la fourchette.
+
 ## 0.13.0
 
 Dans l'app de test seulement :

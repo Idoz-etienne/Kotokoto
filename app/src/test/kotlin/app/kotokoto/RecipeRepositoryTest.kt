@@ -3,8 +3,13 @@ package app.kotokoto
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.kotokoto.core.Category
+import app.kotokoto.core.Ingredient
+import app.kotokoto.core.Recipe
+import app.kotokoto.core.Step
 import app.kotokoto.data.KotokotoDatabase
 import app.kotokoto.data.RecipeRepository
+import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -15,6 +20,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.json.JSONArray
+import org.json.JSONObject
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
@@ -35,6 +42,44 @@ class RecipeRepositoryTest {
         val db = open()
         val recipe = RecipeRepository(db.recipes(), at(20)).observe("tartiflette").first()!!
         assertTrue(recipe.copy(notebookId = "").sameContentAs(NotebookRobot.tartiflette))
+        db.close()
+    }
+
+    @Test
+    fun `US-01 les recettes ecrites avant la 0_13_1 restent entieres`() = runBlocking {
+        // La base telle qu'elle était : le schéma 1 gardé dans le dépôt, avec une recette.
+        val schema = JSONObject(File("schemas/${KotokotoDatabase::class.java.name}/1.json").readText()).getJSONObject("database")
+        val old = context.openOrCreateDatabase("test.db", Context.MODE_PRIVATE, null)
+        val tables = schema.getJSONArray("entities")
+        for (i in 0 until tables.length()) {
+            val table = tables.getJSONObject(i)
+            val name = table.getString("tableName")
+            old.execSQL(table.getString("createSql").replace("\${TABLE_NAME}", name))
+            val indices = table.optJSONArray("indices") ?: JSONArray()
+            for (j in 0 until indices.length()) old.execSQL(indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", name))
+        }
+        val setup = schema.getJSONArray("setupQueries")
+        for (i in 0 until setup.length()) old.execSQL(setup.getString(i))
+        old.execSQL("INSERT INTO notebooks VALUES ('carnet', 1)")
+        old.execSQL(
+            "INSERT INTO recipes (id, notebook_id, title, from_name, category, servings, prep_minutes, cook_minutes, note, created_at, updated_at) " +
+                "VALUES ('r1', 'carnet', 'Soupe', 'Léa', 'STARTER', 4, 10, 30, 'Servir chaud.', 5, 6)",
+        )
+        old.execSQL("INSERT INTO ingredients VALUES ('i1', 'r1', 0, 'potiron', '1', 'kg')")
+        old.execSQL("INSERT INTO steps VALUES ('s1', 'r1', 0, 'Couper.')")
+        old.version = 1
+        old.close()
+
+        val db = open()
+        val repository = RecipeRepository(db.recipes(), at(20))
+        val recipe = repository.observe("r1").first()!!
+        val expected = Recipe(
+            "r1", "carnet", "Soupe", "Léa", Category.STARTER, 4, null, 10, 30,
+            listOf(Ingredient("i1", "potiron", "1", "kg")), listOf(Step("s1", "Couper.")), "Servir chaud.", 5, 6,
+        )
+        assertEquals(expected, recipe)
+        repository.save(recipe.copy(servingsMax = 6))
+        assertEquals(6, repository.observe("r1").first()!!.servingsMax)
         db.close()
     }
 

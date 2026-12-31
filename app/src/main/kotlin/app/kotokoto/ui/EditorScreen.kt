@@ -1,5 +1,6 @@
 package app.kotokoto.ui
 
+import android.text.InputType
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -39,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -46,6 +48,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -71,6 +74,7 @@ import app.kotokoto.core.Category
 import app.kotokoto.core.Ingredient
 import app.kotokoto.core.Recipe
 import app.kotokoto.core.RecipeText
+import app.kotokoto.core.Servings
 import app.kotokoto.core.Step
 import app.kotokoto.core.Units
 import kotlinx.coroutines.delay
@@ -170,9 +174,7 @@ private fun Form(state: EditorState, model: EditorViewModel, scroll: ScrollState
             model.edit { it.copy(category = value) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            NumberField(R.string.servings, recipe.servings, model, Modifier.weight(1f)) { v ->
-                model.edit(typed = true) { it.copy(servings = v) }
-            }
+            ServingsField(recipe, model, Modifier.weight(1f))
             NumberField(R.string.prep, recipe.prepMinutes, model, Modifier.weight(1f), minutes = true) { v ->
                 model.edit(typed = true) { it.copy(prepMinutes = v) }
             }
@@ -207,6 +209,41 @@ private fun Categories(selected: Category?, onSelect: (Category?) -> Unit) {
                 CategoryChoice(category, category == selected) { onSelect(if (it) category else null) }
             }
         }
+    }
+}
+
+/** « 6 » ou « 6-8 », avec le clavier numérique. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun ServingsField(recipe: Recipe, model: EditorViewModel, modifier: Modifier) {
+    val range = recipe.servings to recipe.servingsMax
+    val clean = Servings.text(recipe.servings, recipe.servingsMax)
+    // « 6- » reste affiché le temps d'écrire la suite.
+    var typed by rememberSaveable { mutableStateOf(clean) }
+    // Le clavier « nombre signé » d'Android a une touche tiret. Compose ne le propose pas.
+    InterceptPlatformTextInput(
+        interceptor = { request, next ->
+            next.startInputMethod { info ->
+                request.createInputConnection(info).also { info.inputType = info.inputType or InputType.TYPE_NUMBER_FLAG_SIGNED }
+            }
+        },
+    ) {
+        LabeledField(
+            stringResource(R.string.servings),
+            if (Servings.range(typed) == range) typed else clean,
+            { text ->
+                typed = Servings.typed(text)
+                val (min, max) = Servings.range(typed)
+                model.edit(typed = true) { it.copy(servings = min, servingsMax = max) }
+            },
+            modifier,
+            onEnter = model::closeItem,
+            onLeave = {
+                typed = clean
+                model.flush()
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+        )
     }
 }
 

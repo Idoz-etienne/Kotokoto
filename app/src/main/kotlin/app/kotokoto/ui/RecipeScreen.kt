@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import app.kotokoto.R
 import app.kotokoto.core.Recipe
 import app.kotokoto.core.RecipeText
+import app.kotokoto.core.Servings
 import app.kotokoto.data.RecipeExport
 
 /** Lire une recette : un champ vide ne s'affiche pas, et l'écran reste allumé pour cuisiner. */
@@ -74,7 +75,7 @@ fun RecipeScreen(recipe: Recipe, export: RecipeExport, onBack: () -> Unit, onEdi
 private fun Facts(recipe: Recipe) {
     val colors = Kotokoto.colors
     val facts = listOfNotNull(
-        recipe.servings?.let { R.string.servings to it.toString() },
+        recipe.servings?.let { R.string.servings to Servings.text(it, recipe.servingsMax) },
         recipe.prepMinutes?.let { R.string.prep to RecipeText.duration(it) },
         recipe.cookMinutes?.let { R.string.cook to RecipeText.duration(it) },
     )
