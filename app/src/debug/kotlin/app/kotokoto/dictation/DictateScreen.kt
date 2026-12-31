@@ -234,11 +234,11 @@ private fun MicDenied() {
 }
 
 @Composable
-fun Centered(content: @Composable ColumnScope.() -> Unit) {
+fun Centered(top: Dp = 64.dp, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = 28.dp, end = 28.dp, top = 64.dp, bottom = 24.dp),
+            .padding(start = 28.dp, end = 28.dp, top = top, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,

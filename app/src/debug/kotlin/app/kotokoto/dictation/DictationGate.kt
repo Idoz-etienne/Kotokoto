@@ -75,7 +75,10 @@ fun HomeActions(app: KotokotoApp, settings: String, onWrite: () -> Unit, onOpen:
     if (choosing && kept != null && attempt != null) {
         Popup(
             stringResource(R.string.formatting_title),
-            stringResource(R.string.formatting_text, timer(dictations.seconds())),
+            stringResource(
+                if (attempt?.nextAt != null) R.string.attempt_text else R.string.formatting_text,
+                timer(dictations.seconds()),
+            ),
             { choosing = false },
         ) {
             PrimaryButton(stringResource(R.string.formatting_ok), { choosing = false })
@@ -103,7 +106,7 @@ fun homeNotice(app: KotokotoApp, onOpen: (String) -> Unit): (@Composable () -> U
     val dictations = AppDictations.of(app)
     val kept = keptDictation(dictations) ?: return null
     val attempt by dictations.attempt.collectAsStateWithLifecycle()
-    return { KeptCard(kept, dictations.seconds(), attempt != null) { onOpen(kept.screen) } }
+    return { KeptCard(kept, dictations, attempt) { onOpen(kept.screen) } }
 }
 
 /** La clé Gemini, dans les réglages. */

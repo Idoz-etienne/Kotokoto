@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kotokoto.R
+import app.kotokoto.core.dictation.Attempt
 import app.kotokoto.ui.Card
 import app.kotokoto.ui.CardShape
 import app.kotokoto.ui.Kotokoto
@@ -51,9 +52,16 @@ private val Day = DateTimeFormatter.ofPattern("d MMMM", Locale.FRANCE)
 
 /** La dictée gardée : en attente, en cours de mise en forme, ou recette à relire. */
 @Composable
-fun KeptCard(dictation: Dictation, seconds: Int, formatting: Boolean, onOpen: () -> Unit) {
+fun KeptCard(dictation: Dictation, dictations: Dictations, attempt: Attempt?, onOpen: () -> Unit) {
+    val seconds = dictations.seconds()
     when {
-        formatting -> HomeCard(
+        attempt?.nextAt != null -> HomeCard(
+            stringResource(R.string.kept_card),
+            stringResource(R.string.attempt_card, timer(secondsLeft(dictations))),
+            stringResource(R.string.formatting_open),
+            onOpen,
+        ) { RoundIcon(R.drawable.ic_clock) }
+        attempt != null -> HomeCard(
             stringResource(R.string.formatting_card),
             stringResource(R.string.dictation_of, timer(seconds)),
             stringResource(R.string.formatting_open),

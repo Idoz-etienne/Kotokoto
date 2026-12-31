@@ -22,7 +22,8 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US-16 | App de test : rond et boutons, pause, reprise, passage en arrière-plan, limite de 10 minutes, micro refusé ou occupé, quitter une dictée, une seule dictée gardée et retrouvée après la fermeture | `DictationTest`, `DictationStoreTest`, `DictationPartsTest` |
 | US-16 | L'app publiée ne demande ni micro ni réseau | étape de la CI |
 | US-17 | App de test : carnet utilisable pendant la mise en forme, dictée indisponible avec explication, réponse mise dans le formulaire sans rien inventer, quantités à compléter, réécoute, corrections gardées, enregistrement, dictée effacée ensuite, titre manquant, suppression, recette dictée avec la 0.12.0 | `ReviewedDraftTest`, `ReviewTest`, `GeminiMessagesTest` |
-| US-18 | App de test : limite du jour, dictée gardée, « Réessayer », raison de chaque échec | `DictationTest`, `GeminiMessagesTest` |
+| US-18 | App de test : Gemini indisponible (trois tentatives espacées de 2 minutes, puis relance), limite du jour, pas de réseau, clé refusée ou manquante, dictée sans recette à compléter, réponse trop lente, raison de chaque échec | `AttemptsTest`, `AttemptsInAppTest`, `DictationTest`, `GeminiMessagesTest` |
+| US-22 | App de test : dictée en échec supprimée, enregistrement effacé | `DictationTest` |
 | US-23 | Liste des unités et noms complets, unité présélectionnée, unités liées, habitudes du carnet, choix à la main conservé, quantité en mots, autre unité, anciennes unités gardées, pluriel, saisie juste au-dessus du clavier | `KeyboardTest`, `IngredientFormTest`, `UnitSuggestionsTest`, `RecipeTextTest` |
 | US-24 | Ordre des catégories, Apéritif, anciennes recettes, saisies et dictées en Goûter gardées sans catégorie | `NotebookTest`, `RecipeRepositoryTest`, `RecipeDraftTest`, `DictationStoreTest` |
 | US-25 | Réglages en un appui depuis l'accueil, avec l'export et l'import ; une page remplace l'autre sans effet, geste retour d'Android compris | `SettingsTest` |
@@ -42,4 +43,5 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 - US-14 : vraie vérification d'une clé par Google, chiffrement par le téléphone, ouverture du navigateur.
 - US-23 : place de la liste des unités à l'écran quand le clavier Samsung est ouvert.
 - US-17 : réécoute par le haut-parleur, un casque ou le Bluetooth, et « Recette de » trouvé par le vrai Gemini.
+- US-18 : tentatives quand le téléphone est en veille ou sur une autre app.
 - US-16 : vrai micro, demande d'autorisation d'Android et retour des réglages du téléphone, compression du son, chiffrement de la clé, vraies réponses de Gemini, appel entrant. Les tests utilisent des faux pour ces points.

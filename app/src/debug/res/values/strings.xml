@@ -56,7 +56,16 @@
     <string name="fail_no_recipe_text">Reprenez là où vous en étiez pour la compléter, ou réessayez telle quelle.</string>
     <string name="fail_resume">Reprendre la dictée</string>
     <string name="fail_busy">Gemini est très demandé</string>
-    <string name="fail_busy_text">Réessayez dans quelques minutes.</string>
+    <string name="attempt_first_failed">La première tentative n’a pas abouti. Kotokoto en fera deux autres, espacées de 2 minutes.</string>
+    <string name="attempt_second_failed">La deuxième tentative n’a pas abouti. Kotokoto en fera une dernière.</string>
+    <string name="attempt_next">Prochaine tentative dans</string>
+    <string name="attempt_meanwhile">Vous pouvez utiliser votre carnet en attendant, sans fermer Kotokoto.</string>
+    <string name="attempt_running">Tentative %1$d sur %2$d. Vous pouvez utiliser votre carnet en attendant. La recette à relire vous attendra sur l’accueil.</string>
+    <string name="attempt_all_failed">Gemini reste indisponible</string>
+    <string name="attempt_all_failed_text">Les trois tentatives n’ont pas abouti. Relancez quand vous voulez : Kotokoto en fera trois autres.</string>
+    <string name="attempt_restart">Relancer</string>
+    <string name="attempt_card">Nouvelle tentative dans %1$s</string>
+    <string name="attempt_text">Votre dictée de %1$s attend une nouvelle tentative. Vous pourrez dicter la suivante après avoir relu cette recette.</string>
     <string name="fail_network">Pas de réseau</string>
     <string name="fail_network_text">Reconnectez-vous, puis réessayez.</string>
     <string name="fail_declined">Gemini n’a pas voulu traiter cette dictée</string>

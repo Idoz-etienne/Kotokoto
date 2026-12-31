@@ -20,6 +20,7 @@ import app.kotokoto.core.dictation.Voice
 import java.io.File
 import java.time.Clock
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,6 +50,7 @@ class DictationTest {
     private val vault = FakeVault()
     @Volatile private var answer = CompletableDeferred<GeminiAnswer>(GeminiAnswer.Draft(crumble))
     private val asked = AtomicInteger()
+    private val clock = AtomicLong(1_000)
 
     @Before
     fun prepare() {
@@ -74,6 +76,7 @@ class DictationTest {
                 { null },
                 vault,
                 app.scope,
+                clock::get,
             ),
         )
         compose.activityRule.scenario.recreate()
@@ -277,6 +280,62 @@ class DictationTest {
         taps("Réessayer maintenant")
         sees("Relire la recette")
         assertEquals(2, asked.get())
+    }
+
+    private fun passes(seconds: Int) {
+        clock.addAndGet(seconds * 1_000L)
+    }
+
+    @Test
+    fun `US-18 trois tentatives annoncees, puis la personne relance`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.BUSY))
+        dictates()
+        taps("Terminer")
+        sees("La première tentative n’a pas abouti. Kotokoto en fera deux autres, espacées de 2 minutes.")
+        sees("2:00")
+        passes(18)
+        sees("1:42")
+        compose.activity.capture("39-premiere-tentative")
+
+        taps("Retourner au carnet")
+        sees("Nouvelle tentative dans 1:42")
+        compose.activity.capture("41-accueil-entre-deux-tentatives")
+        taps("Dicter une recette")
+        sees("Une recette est en préparation")
+        taps("J’ai compris")
+        taps("Voir")
+
+        answer = CompletableDeferred()
+        passes(102)
+        seesPart("Tentative 2 sur 3.")
+        answer.complete(GeminiAnswer.Failure(FailureReason.BUSY))
+        sees("La deuxième tentative n’a pas abouti. Kotokoto en fera une dernière.")
+        passes(120)
+        sees("Gemini reste indisponible")
+        assertEquals(3, asked.get())
+        compose.activity.capture("40-trois-tentatives")
+
+        // Rouvrir la dictée ne relance rien : c'est à la personne de décider.
+        taps("Garder pour plus tard")
+        taps("Ouvrir")
+        sees("Gemini reste indisponible")
+        assertEquals(3, asked.get())
+        taps("Relancer")
+        sees("La première tentative n’a pas abouti. Kotokoto en fera deux autres, espacées de 2 minutes.")
+        answers(GeminiAnswer.Draft(crumble))
+        passes(120)
+        sees("Relire la recette")
+        assertEquals(5, asked.get())
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `US-18 l attente entre deux tentatives en sombre`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.BUSY))
+        dictates()
+        taps("Terminer")
+        sees("2:00")
+        compose.activity.capture("39-premiere-tentative-sombre")
     }
 
     @Test

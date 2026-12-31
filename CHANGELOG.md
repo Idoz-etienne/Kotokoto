@@ -1,5 +1,15 @@
 # Historique
 
+## 0.14.0
+
+Dans l'app de test seulement :
+
+- Quand Gemini est indisponible, l'app annonce l'échec et fait deux autres tentatives, espacées de 2 minutes. Après trois échecs, « Relancer » en refait trois.
+- Entre deux tentatives, le carnet reste utilisable et l'accueil montre le temps restant.
+- Pas de réseau, limite du jour, clé refusée ou manquante, dictée sans recette : chaque écran dit que la dictée est gardée et quoi faire ensuite.
+- Une dictée sans recette peut être reprise et complétée.
+- Un Gemini trop lent n'est plus annoncé comme une absence de réseau.
+
 ## 0.13.1
 
 - Le nombre de personnes accepte une fourchette, « 6-8 ». Le clavier numérique affiche le tiret.

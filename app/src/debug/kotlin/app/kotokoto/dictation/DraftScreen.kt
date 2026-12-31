@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import app.kotokoto.KotokotoApp
 import app.kotokoto.R
+import app.kotokoto.core.dictation.Attempt
+import app.kotokoto.core.dictation.Attempts
 import app.kotokoto.core.dictation.FailureReason
 import app.kotokoto.ui.BottomBar
 import app.kotokoto.ui.Card
@@ -76,15 +79,17 @@ fun DraftScreen(app: KotokotoApp, nav: NavHostController, settings: String, onBa
     LaunchedEffect(Unit) { if (dictation?.failure == null) dictations.format() }
 
     val toReview = review
+    val waiting = attempt
     when {
         toReview != null -> Editor(app, nav, recipeId = null, toReview) { PlayerCard(dictations) }
-        attempt != null -> Formatting(onBack)
+        waiting?.nextAt != null -> Waiting(waiting, dictations, onBack)
+        waiting != null -> Formatting(waiting.number, onBack)
         else -> Failure(dictation?.failure, dictations, nav, settings, onBack)
     }
 }
 
 @Composable
-private fun Formatting(onBack: () -> Unit) {
+private fun Formatting(number: Int, onBack: () -> Unit) {
     val colors = Kotokoto.colors
     ScreenFrame {
         Column(
@@ -115,7 +120,7 @@ private fun Formatting(onBack: () -> Unit) {
                     style = TextStyle(lineBreak = LineBreak.Heading),
                 )
                 Text(
-                    stringResource(R.string.draft_formatting_text),
+                    if (number > 1) stringResource(R.string.attempt_running, number, Attempts.MAX) else stringResource(R.string.draft_formatting_text),
                     color = colors.textSecondary,
                     fontSize = 16.sp,
                     lineHeight = 23.sp,
@@ -125,6 +130,54 @@ private fun Formatting(onBack: () -> Unit) {
         }
         BottomBar { SecondaryButton(stringResource(R.string.draft_leave), onBack) }
     }
+}
+
+/** Gemini est indisponible : la prochaine tentative part toute seule. */
+@Composable
+private fun Waiting(attempt: Attempt, dictations: Dictations, onBack: () -> Unit) {
+    ScreenFrame {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            ScreenHeader(stringResource(R.string.draft_title), onBack)
+            Centered(top = 24.dp) {
+                BigCircle(R.drawable.ic_clock, size = 96.dp)
+                BigTitle(R.string.fail_busy)
+                Explanation(
+                    if (attempt.number < Attempts.MAX) R.string.attempt_first_failed else R.string.attempt_second_failed,
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                Column(Modifier.padding(top = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.attempt_next), color = Kotokoto.colors.textSecondary, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(
+                        timer(secondsLeft(dictations)),
+                        color = Kotokoto.colors.text,
+                        fontSize = 44.sp,
+                        lineHeight = 50.sp,
+                        fontWeight = FontWeight.Bold,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                    )
+                }
+                Explanation(R.string.attempt_meanwhile)
+                KeptLine(dictations.seconds())
+            }
+        }
+        BottomBar { SecondaryButton(stringResource(R.string.draft_leave), onBack) }
+    }
+}
+
+/** Le compte à rebours, relu souvent : il reste juste après une veille du téléphone. */
+@Composable
+fun secondsLeft(dictations: Dictations): Int {
+    val left by produceState(dictations.secondsLeft()) {
+        while (true) {
+            value = dictations.secondsLeft()
+            delay(250)
+        }
+    }
+    return left
 }
 
 /** Ce qui s'est passé, ce que devient la dictée, et quoi faire ensuite. */
@@ -173,7 +226,7 @@ private fun Failure(reason: FailureReason?, dictations: Dictations, nav: NavHost
                     }
                 }
                 else -> {
-                    PrimaryButton(retry, dictations::format)
+                    PrimaryButton(if (reason == FailureReason.BUSY) stringResource(R.string.attempt_restart) else retry, dictations::format)
                     SecondaryButton(later, onBack)
                 }
             }
@@ -298,7 +351,7 @@ private fun failureOf(reason: FailureReason?): FailureText = when (reason) {
     null -> FailureText(R.drawable.ic_key, R.string.fail_no_key, R.string.fail_no_key_text)
     FailureReason.KEY_REFUSED -> FailureText(R.drawable.ic_key, R.string.fail_key, R.string.fail_key_text)
     FailureReason.DAILY_LIMIT -> FailureText(R.drawable.ic_clock, R.string.fail_daily_limit, R.string.fail_daily_limit_text)
-    FailureReason.BUSY -> FailureText(R.drawable.ic_clock, R.string.fail_busy, R.string.fail_busy_text)
+    FailureReason.BUSY -> FailureText(R.drawable.ic_clock, R.string.attempt_all_failed, R.string.attempt_all_failed_text)
     FailureReason.NO_NETWORK -> FailureText(R.drawable.ic_no_network, R.string.fail_network, R.string.fail_network_text)
     FailureReason.NO_RECIPE -> FailureText(R.drawable.ic_mic, R.string.fail_no_recipe, R.string.fail_no_recipe_text)
     FailureReason.DECLINED -> FailureText(R.drawable.ic_pot, R.string.fail_declined, R.string.fail_retry_text)
