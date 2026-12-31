@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -91,7 +93,7 @@ fun EditorScreen(state: EditorState, model: EditorViewModel) {
         }
     }
 
-    ScreenFrame {
+    ScreenFrame(onTapAside = model::closeItem) {
         Box(Modifier.weight(1f)) {
             Column(
                 Modifier
@@ -126,6 +128,7 @@ private fun Form(state: EditorState, model: EditorViewModel, scroll: ScrollState
             stringResource(R.string.title),
             recipe.title,
             { value -> model.edit(typed = true) { it.copy(title = value) } },
+            onEnter = model::closeItem,
             onLeave = model::flush,
             placeholder = stringResource(R.string.title_hint),
             error = if (state.titleMissing) {
@@ -139,19 +142,23 @@ private fun Form(state: EditorState, model: EditorViewModel, scroll: ScrollState
             stringResource(R.string.from),
             recipe.from,
             { value -> model.edit(typed = true) { it.copy(from = value) } },
+            onEnter = model::closeItem,
             onLeave = model::flush,
             placeholder = stringResource(R.string.from_hint),
             keyboardOptions = sentences.copy(capitalization = KeyboardCapitalization.Words),
         )
-        Categories(recipe.category) { value -> model.edit { it.copy(category = value) } }
+        Categories(recipe.category) { value ->
+            model.closeItem()
+            model.edit { it.copy(category = value) }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            NumberField(R.string.servings, recipe.servings, model::flush, Modifier.weight(1f)) { v ->
+            NumberField(R.string.servings, recipe.servings, model, Modifier.weight(1f)) { v ->
                 model.edit(typed = true) { it.copy(servings = v) }
             }
-            NumberField(R.string.prep, recipe.prepMinutes, model::flush, Modifier.weight(1f), minutes = true) { v ->
+            NumberField(R.string.prep, recipe.prepMinutes, model, Modifier.weight(1f), minutes = true) { v ->
                 model.edit(typed = true) { it.copy(prepMinutes = v) }
             }
-            NumberField(R.string.cook, recipe.cookMinutes, model::flush, Modifier.weight(1f), minutes = true) { v ->
+            NumberField(R.string.cook, recipe.cookMinutes, model, Modifier.weight(1f), minutes = true) { v ->
                 model.edit(typed = true) { it.copy(cookMinutes = v) }
             }
         }
@@ -161,6 +168,7 @@ private fun Form(state: EditorState, model: EditorViewModel, scroll: ScrollState
             stringResource(R.string.note),
             recipe.note,
             { value -> model.edit(typed = true) { it.copy(note = value) } },
+            onEnter = model::closeItem,
             onLeave = model::flush,
             placeholder = stringResource(R.string.note_hint),
             singleLine = false,
@@ -188,7 +196,7 @@ private fun Categories(selected: Category?, onSelect: (Category?) -> Unit) {
 private fun NumberField(
     label: Int,
     value: Int?,
-    onLeave: () -> Unit,
+    model: EditorViewModel,
     modifier: Modifier,
     minutes: Boolean = false,
     onChange: (Int?) -> Unit,
@@ -199,7 +207,8 @@ private fun NumberField(
         value?.toString().orEmpty(),
         { text -> onChange(text.filter { it in '0'..'9' }.take(MAX_DIGITS).toIntOrNull()) },
         modifier,
-        onLeave = onLeave,
+        onEnter = model::closeItem,
+        onLeave = model::flush,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
         visualTransformation = if (minutes) remember(suffix) { Suffix(suffix) } else VisualTransformation.None,
     )
@@ -222,15 +231,16 @@ private class Suffix(private val suffix: String) : VisualTransformation {
 
 @Composable
 private fun IngredientsSection(state: EditorState, model: EditorViewModel, scroll: ScrollState) {
+    var linkHeight by remember { mutableIntStateOf(0) }
     val recipe = state.recipe
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.ingredients))
         if (recipe.ingredients.isNotEmpty()) {
             Card {
                 Box(Modifier.padding(vertical = 4.dp)) {
-                    ReorderableColumn(recipe.ingredients, { it.id }, model::moveIngredient) { _, ingredient, handle ->
+                    ReorderableColumn(recipe.ingredients, { it.id }, model::moveIngredient) { index, ingredient, handle ->
                         if (ingredient.id == state.openItem) {
-                            IngredientEditor(ingredient, state, model, scroll)
+                            IngredientEditor(ingredient, state, model, scroll, if (index == recipe.ingredients.lastIndex) linkHeight else 0)
                         } else {
                             val line = RecipeText.ingredientLine(ingredient)
                             ItemRow(
@@ -245,15 +255,20 @@ private fun IngredientsSection(state: EditorState, model: EditorViewModel, scrol
                 }
             }
         }
-        TextLink(stringResource(R.string.add_ingredient), model::addIngredient, icon = R.drawable.ic_plus)
+        TextLink(
+            stringResource(R.string.add_ingredient),
+            model::addIngredient,
+            Modifier
+                .align(Alignment.End)
+                .onSizeChanged { linkHeight = it.height },
+            icon = R.drawable.ic_plus,
+        )
     }
 }
 
 @Composable
 private fun StepsSection(recipe: Recipe, openItem: String?, model: EditorViewModel, scroll: ScrollState) {
     var linkHeight by remember { mutableIntStateOf(0) }
-    // La marge de la carte, puis l'espace avant le lien.
-    val linkGap = with(LocalDensity.current) { 12.dp.roundToPx() }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.steps))
         if (recipe.steps.isNotEmpty()) {
@@ -262,8 +277,8 @@ private fun StepsSection(recipe: Recipe, openItem: String?, model: EditorViewMod
                     ReorderableColumn(recipe.steps, { it.id }, model::moveStep) { index, step, handle ->
                         val name = stringResource(R.string.step_number, index + 1)
                         if (step.id == openItem) {
-                            val below = if (index == recipe.steps.lastIndex) linkHeight + linkGap else 0
-                            StepEditor(name, step, scroll, below, model::change, model::flush) { model.open(null) }
+                            val link = if (index == recipe.steps.lastIndex) linkHeight else 0
+                            StepEditor(name, step, scroll, link, model::change, model::flush) { model.open(null) }
                         } else {
                             ItemRow(
                                 buildAnnotatedString {
@@ -280,7 +295,14 @@ private fun StepsSection(recipe: Recipe, openItem: String?, model: EditorViewMod
                 }
             }
         }
-        TextLink(stringResource(R.string.add_step), model::addStep, Modifier.onSizeChanged { linkHeight = it.height }, icon = R.drawable.ic_plus)
+        TextLink(
+            stringResource(R.string.add_step),
+            model::addStep,
+            Modifier
+                .align(Alignment.End)
+                .onSizeChanged { linkHeight = it.height },
+            icon = R.drawable.ic_plus,
+        )
     }
 }
 
@@ -307,9 +329,12 @@ private fun ItemRow(text: AnnotatedString, name: String, handle: Modifier, onOpe
     }
 }
 
-/** Le bloc en cours de saisie. Il remonte en entier au-dessus du clavier, avec les [below] pixels qui le suivent. */
+/** Le bloc en cours de saisie. Il remonte en entier au-dessus du clavier, avec le lien d'ajout, haut de [link] pixels, s'il le suit. */
 @Composable
-private fun EditorBlock(scroll: ScrollState, below: Int = 0, content: @Composable () -> Unit) {
+private fun EditorBlock(scroll: ScrollState, link: Int, content: @Composable () -> Unit) {
+    // La marge de la carte, puis l'espace avant le lien.
+    val gap = with(LocalDensity.current) { 12.dp.roundToPx() }
+    val below = if (link > 0) link + gap else 0
     val requester = remember { BringIntoViewRequester() }
     var focused by remember { mutableStateOf(false) }
     var height by remember { mutableIntStateOf(0) }
@@ -332,6 +357,8 @@ private fun EditorBlock(scroll: ScrollState, below: Int = 0, content: @Composabl
             .bringIntoViewRequester(requester)
             .onFocusChanged { focused = it.hasFocus }
             .onSizeChanged { height = it.height }
+            // Toucher le bloc entre deux champs, c'est rester dedans.
+            .pointerInput(Unit) { detectTapGestures {} }
             .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp)
             .background(Kotokoto.colors.chip, FieldShape)
             .padding(12.dp),
@@ -340,14 +367,14 @@ private fun EditorBlock(scroll: ScrollState, below: Int = 0, content: @Composabl
 }
 
 @Composable
-private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: EditorViewModel, scroll: ScrollState) {
+private fun IngredientEditor(ingredient: Ingredient, state: EditorState, model: EditorViewModel, scroll: ScrollState, link: Int) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(ingredient.id) { focus.requestFocus() }
     val suggestions = state.units.forIngredient(ingredient.name, ingredient.unit)
     var writesUnit by rememberSaveable(ingredient.id) {
         mutableStateOf(ingredient.unit !in Units.all && ingredient.unit !in suggestions)
     }
-    EditorBlock(scroll) {
+    EditorBlock(scroll, link) {
         LabeledField(
             stringResource(R.string.ingredient),
             ingredient.name,
@@ -403,14 +430,14 @@ private fun StepEditor(
     name: String,
     step: Step,
     scroll: ScrollState,
-    below: Int,
+    link: Int,
     onChange: (Step) -> Unit,
     onLeave: () -> Unit,
     onDone: () -> Unit,
 ) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(step.id) { focus.requestFocus() }
-    EditorBlock(scroll, below) {
+    EditorBlock(scroll, link) {
         LabeledField(
             name,
             step.text,

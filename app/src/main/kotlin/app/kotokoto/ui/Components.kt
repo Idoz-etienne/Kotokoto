@@ -71,14 +71,20 @@ val CardShape = RoundedCornerShape(16.dp)
 val FieldShape = RoundedCornerShape(12.dp)
 private val ButtonShape = RoundedCornerShape(14.dp)
 
-/** Le fond commun à tous les écrans, à l'abri des barres du téléphone et du clavier. Toucher à côté d'un champ ferme le clavier. */
+/** Le fond commun à tous les écrans, à l'abri des barres du téléphone et du clavier. Toucher à côté d'un champ ferme le clavier, puis appelle [onTapAside]. */
 @Composable
-fun ScreenFrame(content: @Composable ColumnScope.() -> Unit) {
+fun ScreenFrame(onTapAside: () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     val focus = LocalFocusManager.current
+    val tapAside by rememberUpdatedState(onTapAside)
     Column(
         Modifier
             .fillMaxSize()
-            .pointerInput(focus) { detectTapGestures { focus.clearFocus() } }
+            .pointerInput(focus) {
+                detectTapGestures {
+                    focus.clearFocus()
+                    tapAside()
+                }
+            }
             .background(Kotokoto.colors.background)
             .safeDrawingPadding(),
         content = content,
@@ -330,7 +336,7 @@ fun OpenMenu(open: Boolean, onDismiss: () -> Unit, modifier: Modifier = Modifier
 
 /**
  * Un champ avec son libellé au-dessus. [error] s'affiche en rouge dessous, avec une icône.
- * [onLeave] est appelé quand la saisie quitte le champ, même s'il disparaît de la page.
+ * [onEnter] est appelé quand la saisie commence, [onLeave] quand la saisie quitte le champ, même s'il disparaît de la page.
  */
 @Composable
 fun LabeledField(
@@ -345,6 +351,7 @@ fun LabeledField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    onEnter: () -> Unit = {},
     onLeave: () -> Unit = {},
 ) {
     val colors = Kotokoto.colors
@@ -354,6 +361,7 @@ fun LabeledField(
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val shown = if (field.text == value) field else field.copy(value, TextRange(minOf(field.selection.end, value.length)))
 
+    val enter by rememberUpdatedState(onEnter)
     val leave by rememberUpdatedState(onLeave)
     var focused by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { if (focused) leave() } }
@@ -369,8 +377,10 @@ fun LabeledField(
             },
             modifier = fieldModifier
                 .onFocusChanged {
+                    val entered = !focused && it.isFocused
                     val left = focused && !it.isFocused
                     focused = it.isFocused
+                    if (entered) enter()
                     if (left) leave()
                 }
                 .fillMaxWidth()

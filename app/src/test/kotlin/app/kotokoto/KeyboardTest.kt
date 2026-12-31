@@ -1,13 +1,18 @@
 package app.kotokoto
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -66,7 +71,7 @@ class KeyboardTest {
         scrollsAndTaps("Ajouter un ingrédient")
         keyboard(open = true)
         compose.onNode(field("Ingrédient")).assertIsFocused()
-        sitsJustAboveKeyboard(field("Ingrédient"), field("Quantité"), hasContentDescription("Unité : Aucune unité"))
+        sitsJustAboveKeyboard(field("Ingrédient"), field("Quantité"), hasContentDescription("Unité : Aucune unité"), hasText("Ajouter un ingrédient"))
         compose.activity.capture("ingredient-clavier-clair")
     }
 
@@ -108,5 +113,41 @@ class KeyboardTest {
         seesNot("Modification enregistrée")
         keyboard(open = false)
         sees("Modification enregistrée")
+    }
+
+    @Test
+    fun `US-23 toucher a cote valide l ingredient et ferme son formulaire`() = with(person) {
+        taps("Écrire une recette")
+        scrollsAndTaps("Ajouter un ingrédient")
+        fills("Ingrédient", "Farine")
+        // La marge du bloc, juste à gauche du champ.
+        compose.onNode(field("Ingrédient")).performTouchInput { click(Offset(-6 * density, centerY)) }
+        compose.onNode(field("Ingrédient")).assertExists()
+        compose.onNodeWithText("Ingrédients").performScrollTo().performTouchInput { click() }
+        compose.onNode(field("Ingrédient")).assertDoesNotExist()
+        sees("Farine")
+    }
+
+    @Test
+    fun `US-02 passer a un autre champ valide l etape et ferme son formulaire`() = with(person) {
+        has(tartiflette)
+        opensRecipe("Tartiflette")
+        taps("Modifier")
+        scrollsAndTaps("Ajouter une étape")
+        fills("Étape 6", "Servir")
+        compose.onNode(field("Note")).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNode(field("Étape 6")).assertDoesNotExist()
+        sees("6. Servir")
+        eventually("étape enregistrée") { it.single().steps.last().text == "Servir" }
+    }
+
+    @Test
+    fun `US-02 une ligne restee vide disparait en touchant a cote`() = with(person) {
+        taps("Écrire une recette")
+        scrollsAndTaps("Ajouter une étape")
+        compose.onNodeWithText("Étapes").performScrollTo().performTouchInput { click() }
+        compose.onNode(field("Étape 1")).assertDoesNotExist()
+        compose.onNode(hasContentDescription("Déplacer", substring = true)).assertDoesNotExist()
     }
 }

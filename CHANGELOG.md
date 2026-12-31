@@ -1,5 +1,11 @@
 # Historique
 
+## 0.11.2
+
+- Toucher à côté du formulaire d'un ingrédient ou d'une étape valide la ligne et le ferme. Une ligne vide disparaît.
+- « Ajouter un ingrédient » reste visible au-dessus du clavier.
+- « Ajouter un ingrédient » et « Ajouter une étape » sont alignés à droite.
+
 ## 0.11.1
 
 - Toucher à côté d'un champ, ou une catégorie, ferme le clavier.

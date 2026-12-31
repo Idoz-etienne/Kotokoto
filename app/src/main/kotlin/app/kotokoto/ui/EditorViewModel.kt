@@ -116,7 +116,21 @@ class EditorViewModel(
         }
     }
 
-    fun open(itemId: String?) = _state.update { it.copy(openItem = itemId) }
+    /** Ouvre une ligne à la saisie, ou aucune. Une ligne restée vide disparaît. */
+    fun open(itemId: String?) {
+        _state.update { it.copy(openItem = itemId) }
+        val recipe = _state.value.recipe
+        val ingredients = recipe.ingredients.filterNot { it.isBlank && it.id != itemId }
+        val steps = recipe.steps.filterNot { it.isBlank && it.id != itemId }
+        if (ingredients.size + steps.size < recipe.ingredients.size + recipe.steps.size) {
+            edit(typed = true) { it.copy(ingredients = ingredients, steps = steps) }
+        }
+    }
+
+    /** La personne passe à autre chose : la ligne en cours est validée. */
+    fun closeItem() {
+        if (_state.value.openItem != null) open(null)
+    }
 
     fun addIngredient() {
         val blank = _state.value.recipe.ingredients.firstOrNull { it.isBlank } ?: Ingredient(newId()).also { added ->
