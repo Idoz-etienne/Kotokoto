@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import app.kotokoto.NotebookRobot.Companion.others
 import app.kotokoto.NotebookRobot.Companion.tartiflette
 import app.kotokoto.core.Recipe
@@ -67,6 +68,26 @@ class SettingsTest {
     }
 
     @Test
+    fun `une page remplace l autre sans effet, a l aller comme au retour`() = with(person) {
+        has(tartiflette)
+        // Le temps n'avance que de quelques images : un effet laisserait les deux pages à l'écran.
+        fun quickly(tapped: String, seen: String, gone: String) {
+            compose.mainClock.autoAdvance = false
+            compose.onNodeWithText(tapped).performClick()
+            repeat(FEW_FRAMES) { compose.mainClock.advanceTimeByFrame() }
+            compose.onNodeWithText(seen).assertExists()
+            compose.onNodeWithText(gone).assertDoesNotExist()
+            compose.mainClock.autoAdvance = true
+            compose.waitForIdle()
+        }
+        opensMenu()
+        quickly("Exporter le carnet", seen = "Retour", gone = "Tartiflette")
+        quickly("Retour", seen = "Tartiflette", gone = "Retour")
+        quickly("Tartiflette", seen = "Modifier", gone = "Écrire une recette")
+        quickly("Retour", seen = "Écrire une recette", gone = "Modifier")
+    }
+
+    @Test
     fun `US-13 l app suit le telephone, puis le theme choisi`() = with(person) {
         opensSettings()
         compose.onNodeWithText("Comme le téléphone").assertIsSelected()
@@ -92,6 +113,7 @@ class SettingsTest {
     }
 
     private companion object {
+        const val FEW_FRAMES = 4
         const val LIGHT = 0xFFFAFAF7.toInt()
         const val DARK = 0xFF171B24.toInt()
     }

@@ -1,6 +1,8 @@
 package app.kotokoto.ui
 
 import android.net.Uri
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,7 +48,16 @@ private object Route {
 @Composable
 fun KotokotoNavigation(app: KotokotoApp) {
     val nav = rememberNavController()
-    NavHost(nav, startDestination = Route.HOME, Modifier.background(Kotokoto.colors.background)) {
+    // Lu une fois pour toutes les pages : revenir à l'accueil ne montre jamais un carnet vide.
+    val recipes by remember { app.recipes.observeAll() }.collectAsStateWithLifecycle(null)
+    // Une page remplace l'autre d'un coup, à l'aller comme au retour.
+    NavHost(
+        nav,
+        startDestination = Route.HOME,
+        Modifier.background(Kotokoto.colors.background),
+        enterTransition = { EnterTransition.None },
+        exitTransition = { ExitTransition.None },
+    ) {
         composable(Route.HOME) { entry ->
             val imported by entry.savedStateHandle.getStateFlow(IMPORTED, 0).collectAsStateWithLifecycle()
             LaunchedEffect(imported) {
@@ -57,7 +68,6 @@ fun KotokotoNavigation(app: KotokotoApp) {
             }
             // Le choix du fichier revient juste avant que l'écran soit de nouveau actif : `open` le refuserait.
             val chooseFile = rememberFilePicker { nav.navigate(Route.import(it)) { launchSingleTop = true } }
-            val recipes by remember { app.recipes.observeAll() }.collectAsStateWithLifecycle(null)
             HomeScreen(
                 recipes,
                 onOpen = { nav.open(Route.recipe(it)) },
@@ -70,7 +80,6 @@ fun KotokotoNavigation(app: KotokotoApp) {
             }
         }
         composable(Route.EXPORT) {
-            val recipes by remember { app.recipes.observeAll() }.collectAsStateWithLifecycle(null)
             ExportScreen(recipes?.size, app.export, onBack = { nav.back() })
         }
         composable(Route.IMPORT) {
@@ -85,7 +94,7 @@ fun KotokotoNavigation(app: KotokotoApp) {
         }
         composable(Route.RECIPE) { entry ->
             val id = entry.arguments?.getString("id").orEmpty()
-            val recipe by remember(id) { app.recipes.observe(id) }.collectAsStateWithLifecycle(null)
+            val recipe by remember(id) { app.recipes.observe(id) }.collectAsStateWithLifecycle(recipes?.find { it.id == id })
             recipe?.let { RecipeScreen(it, app.export, onBack = { nav.back() }, onEdit = { nav.open(Route.edit(id)) }) }
         }
         composable(Route.NEW) { Editor(app, nav, recipeId = null) }
