@@ -49,6 +49,13 @@ class RecipeFileTest {
     private val v1 get() = javaClass.getResource("/export-v1.json")!!.readText()
 
     @Test
+    fun `US-10 US-11 la fourchette de personnes passe par le fichier`() {
+        val text = RecipeFile.write(listOf(full.copy(servingsMax = 6)), Instant.EPOCH)
+        val recipe = (read(text) as RecipeFileContent.Recipes).recipes.single()
+        assertEquals(4 to 6, recipe.servings to recipe.servingsMax)
+    }
+
+    @Test
     fun `US-11 un fichier au format 1 se relit en entier`() {
         val recipes = (read(v1) as RecipeFileContent.Recipes).recipes
         val lines = full.ingredients.map { it.copy(id = "") }

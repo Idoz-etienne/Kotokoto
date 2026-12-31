@@ -2,6 +2,7 @@ package app.kotokoto.core.dictation
 
 import app.kotokoto.core.Ingredient
 import app.kotokoto.core.Recipe
+import app.kotokoto.core.Servings
 import app.kotokoto.core.Step
 import app.kotokoto.core.Units
 import kotlinx.serialization.Serializable
@@ -23,6 +24,7 @@ data class ReviewedDraft(
                 Ingredient(newId(), it.name.trim(), it.quantity.orEmpty().trim(), Units.canonical(it.unit.orEmpty()))
             }
             val toComplete = ingredients.filter { it.quantity.isEmpty() }
+            val servings = Servings.range(Servings.text(draft.servings?.takeIf { it > 0 }, draft.servingsMax?.takeIf { it > 0 }))
             return ReviewedDraft(
                 Recipe(
                     id = newId(),
@@ -30,7 +32,8 @@ data class ReviewedDraft(
                     title = draft.title.orEmpty().trim(),
                     from = draft.from.orEmpty().trim(),
                     category = draft.category,
-                    servings = draft.servings?.takeIf { it > 0 },
+                    servings = servings.first,
+                    servingsMax = servings.second,
                     prepMinutes = draft.prepMinutes?.takeIf { it > 0 },
                     cookMinutes = draft.cookMinutes?.takeIf { it > 0 },
                     ingredients = ingredients,

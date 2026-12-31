@@ -44,7 +44,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -186,9 +188,9 @@ private fun Listening(listening: Boolean, seconds: Int, busy: Boolean, onListen:
     Centered {
         when {
             full -> BigCircle(R.drawable.ic_clock)
-            listening -> BigCircle(R.drawable.ic_mic, stringResource(R.string.rec_pause), onPause)
-            seconds == 0 -> BigCircle(R.drawable.ic_mic, stringResource(R.string.rec_start), onListen)
-            else -> BigCircle(R.drawable.ic_pause, stringResource(R.string.rec_resume), onListen)
+            listening -> BigCircle(R.drawable.ic_mic, stringResource(R.string.rec_pause), onClick = onPause)
+            seconds == 0 -> BigCircle(R.drawable.ic_mic, stringResource(R.string.rec_start), onClick = onListen)
+            else -> BigCircle(R.drawable.ic_pause, stringResource(R.string.rec_resume), onClick = onListen)
         }
         BigTitle(
             when {
@@ -232,11 +234,11 @@ private fun MicDenied() {
 }
 
 @Composable
-private fun Centered(content: @Composable ColumnScope.() -> Unit) {
+fun Centered(top: Dp = 64.dp, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = 28.dp, end = 28.dp, top = 64.dp, bottom = 24.dp),
+            .padding(start = 28.dp, end = 28.dp, top = top, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
@@ -245,10 +247,10 @@ private fun Centered(content: @Composable ColumnScope.() -> Unit) {
 
 /** [action] dit ce que fait le rond quand on le touche. Sans action, il n'est qu'une image. */
 @Composable
-private fun BigCircle(icon: Int, action: String? = null, onClick: () -> Unit = {}) {
+fun BigCircle(icon: Int, action: String? = null, size: Dp = 144.dp, onClick: () -> Unit = {}) {
     Box(
         Modifier
-            .size(144.dp)
+            .size(size)
             .clip(CircleShape)
             .background(Pastel.Peach)
             .then(
@@ -262,12 +264,12 @@ private fun BigCircle(icon: Int, action: String? = null, onClick: () -> Unit = {
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), null, Modifier.size(60.dp), tint = Pastel.Ink)
+        Icon(painterResource(icon), null, Modifier.size(size * 0.42f), tint = Pastel.Ink)
     }
 }
 
 @Composable
-private fun BigTitle(text: Int) {
+fun BigTitle(text: Int) {
     Text(
         stringResource(text),
         Modifier.padding(top = 14.dp),
@@ -276,11 +278,13 @@ private fun BigTitle(text: Int) {
         lineHeight = 27.sp,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
+        // Deux lignes de même longueur, plutôt qu'un mot seul.
+        style = TextStyle(lineBreak = LineBreak.Heading),
     )
 }
 
 @Composable
-private fun Explanation(text: Int, modifier: Modifier = Modifier) {
+fun Explanation(text: Int, modifier: Modifier = Modifier) {
     Text(
         stringResource(text),
         modifier,

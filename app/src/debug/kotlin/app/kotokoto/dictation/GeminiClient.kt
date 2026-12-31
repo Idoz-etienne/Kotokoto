@@ -6,6 +6,7 @@ import app.kotokoto.core.dictation.GeminiAnswer
 import app.kotokoto.core.dictation.GeminiMessages
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,7 +47,7 @@ class HttpKeyChecker(private val url: String = GeminiMessages.MODEL_URL) : KeyCh
  * Un seul appel, sans bibliothèque.
  * Ni la clé ni la dictée ne sont écrits dans les journaux.
  */
-class HttpGeminiClient(private val url: String = GeminiMessages.URL) : GeminiClient {
+class HttpGeminiClient(private val url: String = GeminiMessages.URL, private val patience: Int = 180_000) : GeminiClient {
 
     override suspend fun format(key: String, voice: Voice): GeminiAnswer = withContext(Dispatchers.IO) {
         try {
@@ -54,7 +55,7 @@ class HttpGeminiClient(private val url: String = GeminiMessages.URL) : GeminiCli
             try {
                 connection.requestMethod = "POST"
                 connection.connectTimeout = 15_000
-                connection.readTimeout = 180_000
+                connection.readTimeout = patience
                 connection.instanceFollowRedirects = false
                 connection.doOutput = true
                 connection.setRequestProperty("content-type", "application/json")
@@ -62,7 +63,12 @@ class HttpGeminiClient(private val url: String = GeminiMessages.URL) : GeminiCli
                 val body = GeminiMessages.request(voice).toByteArray()
                 connection.setFixedLengthStreamingMode(body.size)
                 connection.outputStream.use { it.write(body) }
-                val status = connection.responseCode
+                val status = try {
+                    connection.responseCode
+                } catch (_: SocketTimeoutException) {
+                    // La dictée est partie, donc le réseau marche : c'est Gemini qui tarde.
+                    return@withContext GeminiAnswer.Failure(FailureReason.BUSY)
+                }
                 val stream = if (status < 400) connection.inputStream else connection.errorStream
                 GeminiMessages.read(status, stream?.use { it.readBytes().decodeToString() }.orEmpty())
             } finally {

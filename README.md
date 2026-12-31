@@ -44,6 +44,7 @@ Les tests d'écran déposent des images dans `app/build/captures`.
 Elle n'existe pour l'instant que dans l'app de test (`app/src/debug`). L'app publiée ne demande ni le micro ni le réseau, et la CI le vérifie.
 
 - La voix enregistrée part chez Google, en une seule demande par dictée (Gemini 3.8 Flash). L'essai a montré que transcrire d'abord sur le téléphone n'apportait rien.
+- Si Gemini est indisponible, l'app fait trois tentatives, espacées de 2 minutes, tant qu'elle reste ouverte (`Attempts.kt`). Les autres échecs ne sont jamais redemandés seuls.
 - Sans clé, « Dicter une recette » est grisée et explique comment en obtenir une.
 - Chaque personne saisit sa propre clé Gemini dans les réglages. Elle est chiffrée par le téléphone et n'apparaît ni dans le code, ni dans les journaux, ni dans une sauvegarde.
 - Une seule dictée est gardée à la fois, dans le dossier privé de l'app (`DictationStore.kt`). Elle ne part ni dans l'export, ni dans la sauvegarde. Elle est effacée quand la recette entre dans le carnet.

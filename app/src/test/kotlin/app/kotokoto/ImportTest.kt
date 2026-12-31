@@ -109,7 +109,7 @@ class ImportTest {
         sees("1 recette ajoutée à votre carnet")
         val back = recipes().single()
         assertEquals(tartiflette.id to 7L, back.id to back.createdAt)
-        fun Recipe.words() = listOf(title, from, category, servings, prepMinutes, cookMinutes, note, steps.map { it.text }) +
+        fun Recipe.words() = listOf(title, from, category, servings, servingsMax, prepMinutes, cookMinutes, note, steps.map { it.text }) +
             ingredients.map { Triple(it.name, it.quantity, it.unit) }
         assertEquals(tartiflette.words(), back.words())
     }

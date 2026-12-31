@@ -303,7 +303,7 @@ class ReviewTest {
         answer.complete(GeminiAnswer.Draft(crumble))
         compose.waitForIdle()
         assertNull(dictations.current.value)
-        assertFalse(dictations.formatting.value)
+        assertNull(dictations.attempt.value)
     }
 
     @Test

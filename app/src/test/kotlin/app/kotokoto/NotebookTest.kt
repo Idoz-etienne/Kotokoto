@@ -1,5 +1,7 @@
 package app.kotokoto
 
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -9,7 +11,9 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -74,6 +78,35 @@ class NotebookTest {
         assertEquals(listOf("cerises", "500", "g"), recipe.ingredients.single().let { listOf(it.name, it.quantity, it.unit) })
         assertEquals("Laver les cerises.", recipe.steps.single().text)
         assertEquals("Garder les noyaux.", recipe.note)
+    }
+
+    @Test
+    fun `US-02 une fourchette de personnes, du formulaire a la recette`() = with(person) {
+        taps("Écrire une recette")
+        fills("Titre", "Couscous")
+        fills("Personnes", "8-6")
+        fills("Cuisson", "90")
+        // En quittant le champ, la fourchette se remet dans l'ordre.
+        sees("6-8")
+        taps("Enregistrer")
+        sees("Modifier")
+        sees("6-8")
+        val recipe = recipes().single()
+        assertEquals(6 to 8, recipe.servings to recipe.servingsMax)
+    }
+
+    @Test
+    fun `US-02 le clavier des personnes est numerique et propose le tiret`() = with(person) {
+        fun asked(field: String): Int {
+            compose.onNodeWithContentDescription(field).performScrollTo().performClick()
+            compose.waitForIdle()
+            val info = EditorInfo()
+            compose.runOnUiThread { compose.activity.window.decorView.findFocus().onCreateInputConnection(info) }
+            return info.inputType
+        }
+        taps("Écrire une recette")
+        assertEquals(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED, asked("Personnes"))
+        assertEquals(InputType.TYPE_CLASS_NUMBER, asked("Cuisson"))
     }
 
     @Test

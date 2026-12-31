@@ -50,6 +50,8 @@ data class Recipe(
     val from: String = "",
     val category: Category? = null,
     val servings: Int? = null,
+    /** Le haut de la fourchette : « 6-8 » donne 6 et 8. */
+    val servingsMax: Int? = null,
     val prepMinutes: Int? = null,
     val cookMinutes: Int? = null,
     val ingredients: List<Ingredient> = emptyList(),

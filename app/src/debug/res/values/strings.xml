@@ -44,15 +44,35 @@
     <string name="key_no_browser">Aucun navigateur ne s’est ouvert. Dans le vôtre, allez sur %1$s.</string>
     <string name="key_address" translatable="false">https://aistudio.google.com/apikey</string>
 
-    <string name="fail_no_key">Saisissez votre clé Gemini dans les réglages, puis réessayez. Votre dictée est gardée.</string>
-    <string name="fail_key">Google n’accepte pas cette clé. Vérifiez-la dans Google AI Studio ou changez-la dans les réglages, puis réessayez.</string>
-    <string name="fail_daily_limit">Le nombre de demandes gratuites du jour est atteint. Votre dictée est gardée, réessayez demain matin.</string>
-    <string name="fail_no_recipe">Gemini n’a pas trouvé de recette dans cette dictée. Votre enregistrement est gardé, vous pouvez réessayer.</string>
-    <string name="fail_busy">Gemini est très demandé. Réessayez dans une minute.</string>
-    <string name="fail_network">Pas de réseau. Votre dictée est gardée, réessayez une fois en ligne.</string>
-    <string name="fail_declined">Gemini n’a pas voulu traiter cette dictée. Vous pouvez réessayer.</string>
-    <string name="fail_unreadable">La réponse est arrivée incomplète. Vous pouvez réessayer.</string>
-    <string name="fail_other">Gemini n’a pas pu répondre. Vous pouvez réessayer.</string>
+    <string name="fail_no_key">Il manque votre clé Gemini</string>
+    <string name="fail_no_key_text">Ajoutez-la dans les réglages : la mise en forme reprendra à votre retour.</string>
+    <string name="fail_key">Google n’accepte pas votre clé</string>
+    <string name="fail_key_text">Elle a peut-être été supprimée ou mal copiée. Changez-la, puis réessayez.</string>
+    <string name="fail_change_key">Changer la clé</string>
+    <string name="fail_daily_limit">La limite gratuite du jour est atteinte</string>
+    <string name="fail_daily_limit_text">Google la remet à zéro chaque matin, vers 9 h. Réessayez à ce moment-là.</string>
+    <string name="fail_retry_now">Réessayer maintenant</string>
+    <string name="fail_no_recipe">Pas de recette dans cette dictée</string>
+    <string name="fail_no_recipe_text">Reprenez là où vous en étiez pour la compléter, ou réessayez telle quelle.</string>
+    <string name="fail_resume">Reprendre la dictée</string>
+    <string name="fail_busy">Gemini est très demandé</string>
+    <string name="attempt_first_failed">La première tentative n’a pas abouti. Kotokoto en fera deux autres, espacées de 2 minutes.</string>
+    <string name="attempt_second_failed">La deuxième tentative n’a pas abouti. Kotokoto en fera une dernière.</string>
+    <string name="attempt_next">Prochaine tentative dans</string>
+    <string name="attempt_meanwhile">Vous pouvez utiliser votre carnet en attendant, sans fermer Kotokoto.</string>
+    <string name="attempt_running">Tentative %1$d sur %2$d. Vous pouvez utiliser votre carnet en attendant. La recette à relire vous attendra sur l’accueil.</string>
+    <string name="attempt_all_failed">Gemini reste indisponible</string>
+    <string name="attempt_all_failed_text">Les trois tentatives n’ont pas abouti. Relancez quand vous voulez : Kotokoto en fera trois autres.</string>
+    <string name="attempt_restart">Relancer</string>
+    <string name="attempt_card">Nouvelle tentative dans %1$s</string>
+    <string name="attempt_text">Votre dictée de %1$s attend une nouvelle tentative. Vous pourrez dicter la suivante après avoir relu cette recette.</string>
+    <string name="fail_network">Pas de réseau</string>
+    <string name="fail_network_text">Reconnectez-vous, puis réessayez.</string>
+    <string name="fail_declined">Gemini n’a pas voulu traiter cette dictée</string>
+    <string name="fail_unreadable">La réponse est arrivée incomplète</string>
+    <string name="fail_other">Gemini n’a pas pu répondre</string>
+    <string name="fail_retry_text">Vous pouvez réessayer maintenant, ou plus tard.</string>
+    <string name="fail_kept">Votre dictée de %1$s est gardée</string>
 
     <string name="intro_title">Avant de dicter</string>
     <string name="intro_text">Vous racontez, Gemini écrit la recette, vous relisez.</string>

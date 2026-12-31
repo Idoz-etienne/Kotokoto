@@ -20,6 +20,7 @@ import app.kotokoto.core.dictation.Voice
 import java.io.File
 import java.time.Clock
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,6 +50,7 @@ class DictationTest {
     private val vault = FakeVault()
     @Volatile private var answer = CompletableDeferred<GeminiAnswer>(GeminiAnswer.Draft(crumble))
     private val asked = AtomicInteger()
+    private val clock = AtomicLong(1_000)
 
     @Before
     fun prepare() {
@@ -74,6 +76,7 @@ class DictationTest {
                 { null },
                 vault,
                 app.scope,
+                clock::get,
             ),
         )
         compose.activityRule.scenario.recreate()
@@ -264,17 +267,171 @@ class DictationTest {
         answers(GeminiAnswer.Failure(FailureReason.DAILY_LIMIT))
         dictates()
         taps("Terminer")
-        sees("Le nombre de demandes gratuites du jour est atteint. Votre dictée est gardée, réessayez demain matin.")
+        sees("La limite gratuite du jour est atteinte")
+        sees("Votre dictée de 2:14 est gardée")
+        compose.activity.capture("35-limite-du-jour")
         assertEquals(134, dictations.seconds())
         // Rouvrir la dictée ne redemande rien : la limite du jour n'est pas gaspillée.
-        taps("Retour")
+        taps("Garder pour plus tard")
         taps("Ouvrir")
-        sees("Réessayer")
+        sees("Réessayer maintenant")
         assertEquals(1, asked.get())
+        answers(GeminiAnswer.Draft(crumble))
+        taps("Réessayer maintenant")
+        sees("Relire la recette")
+        assertEquals(2, asked.get())
+    }
+
+    private fun passes(seconds: Int) {
+        clock.addAndGet(seconds * 1_000L)
+    }
+
+    @Test
+    fun `US-18 trois tentatives annoncees, puis la personne relance`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.BUSY))
+        dictates()
+        taps("Terminer")
+        sees("La première tentative n’a pas abouti. Kotokoto en fera deux autres, espacées de 2 minutes.")
+        sees("2:00")
+        passes(18)
+        sees("1:42")
+        compose.activity.capture("39-premiere-tentative")
+
+        taps("Retourner au carnet")
+        sees("Nouvelle tentative dans 1:42")
+        compose.activity.capture("41-accueil-entre-deux-tentatives")
+        taps("Dicter une recette")
+        sees("Une recette est en préparation")
+        taps("J’ai compris")
+        taps("Voir")
+
+        answer = CompletableDeferred()
+        passes(102)
+        seesPart("Tentative 2 sur 3.")
+        answer.complete(GeminiAnswer.Failure(FailureReason.BUSY))
+        sees("La deuxième tentative n’a pas abouti. Kotokoto en fera une dernière.")
+        passes(120)
+        sees("Gemini reste indisponible")
+        assertEquals(3, asked.get())
+        compose.activity.capture("40-trois-tentatives")
+
+        // Rouvrir la dictée ne relance rien : c'est à la personne de décider.
+        taps("Garder pour plus tard")
+        taps("Ouvrir")
+        sees("Gemini reste indisponible")
+        assertEquals(3, asked.get())
+        taps("Relancer")
+        sees("La première tentative n’a pas abouti. Kotokoto en fera deux autres, espacées de 2 minutes.")
+        answers(GeminiAnswer.Draft(crumble))
+        passes(120)
+        sees("Relire la recette")
+        assertEquals(5, asked.get())
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `US-18 l attente entre deux tentatives en sombre`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.BUSY))
+        dictates()
+        taps("Terminer")
+        sees("2:00")
+        compose.activity.capture("39-premiere-tentative-sombre")
+    }
+
+    @Test
+    fun `US-18 sans reseau la dictee se renvoie ou se garde`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.NO_NETWORK))
+        dictates()
+        taps("Terminer")
+        sees("Pas de réseau")
+        compose.activity.capture("36-pas-de-reseau")
+        taps("Garder pour plus tard")
+        sees("Dictée en attente")
+        taps("Ouvrir")
         answers(GeminiAnswer.Draft(crumble))
         taps("Réessayer")
         sees("Relire la recette")
-        assertEquals(2, asked.get())
+    }
+
+    @Test
+    fun `US-18 une cle refusee se change dans les reglages`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.KEY_REFUSED))
+        dictates()
+        taps("Terminer")
+        sees("Google n’accepte pas votre clé")
+        compose.activity.capture("37-cle-refusee")
+        taps("Changer la clé")
+        sees("Exporter le carnet")
+        taps("Retour")
+        answers(GeminiAnswer.Draft(crumble))
+        taps("Réessayer")
+        sees("Relire la recette")
+    }
+
+    @Test
+    fun `US-18 sans cle la mise en forme reprend une fois la cle ajoutee`() = with(person) {
+        dictates()
+        vault.key = null
+        taps("Terminer")
+        sees("Il manque votre clé Gemini")
+        taps("Ouvrir les réglages")
+        sees("Exporter le carnet")
+        vault.key = KEY
+        taps("Retour")
+        sees("Relire la recette")
+    }
+
+    @Test
+    fun `US-18 une dictee sans recette se complete`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.NO_RECIPE))
+        dictates()
+        taps("Terminer")
+        sees("Pas de recette dans cette dictée")
+        compose.activity.capture("38-pas-de-recette")
+        taps("Reprendre la dictée")
+        sees("En pause")
+        sees("2:14")
+        taps("Reprendre")
+        sees("Je vous écoute")
+        mic.hears(10)
+        answers(GeminiAnswer.Draft(crumble))
+        taps("Terminer")
+        sees("Relire la recette")
+        assertEquals(144, dictations.seconds())
+    }
+
+    @Test
+    fun `US-18 au bout de 10 minutes une dictee sans recette ne se reprend pas`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.NO_RECIPE))
+        dictates(seconds = 600)
+        taps("Terminer")
+        sees("Pas de recette dans cette dictée")
+        sees("Réessayer")
+        seesNot("Reprendre la dictée")
+    }
+
+    @Test
+    fun `US-22 une dictee en echec se supprime`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.UNREADABLE))
+        dictates()
+        taps("Terminer")
+        sees("La réponse est arrivée incomplète")
+        taps("Supprimer la dictée")
+        sees("Supprimer cette dictée ?")
+        taps("Supprimer la dictée")
+        sees("Dicter une recette")
+        assertNull(dictations.current.value)
+        assertEquals(0, folder.listFiles().orEmpty().size)
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `US-18 un echec en sombre`() = with(person) {
+        answers(GeminiAnswer.Failure(FailureReason.NO_RECIPE))
+        dictates()
+        taps("Terminer")
+        sees("Pas de recette dans cette dictée")
+        compose.activity.capture("38-pas-de-recette-sombre")
     }
 
     @Test

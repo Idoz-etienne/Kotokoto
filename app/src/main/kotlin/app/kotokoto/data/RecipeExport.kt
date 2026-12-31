@@ -10,6 +10,7 @@ import app.kotokoto.R
 import app.kotokoto.core.Recipe
 import app.kotokoto.core.RecipeFile
 import app.kotokoto.core.RecipeText
+import app.kotokoto.core.Servings
 import java.io.File
 import java.io.IOException
 import java.time.Clock
@@ -64,7 +65,7 @@ class RecipeExport(private val context: Context, private val recipes: RecipeRepo
     private fun message(recipe: Recipe): String {
         fun title(id: Int) = context.getString(id)
         val facts = listOfNotNull(
-            recipe.servings?.let { title(R.string.servings) to "$it" },
+            recipe.servings?.let { title(R.string.servings) to Servings.text(it, recipe.servingsMax) },
             recipe.prepMinutes?.let { title(R.string.prep) to RecipeText.duration(it) },
             recipe.cookMinutes?.let { title(R.string.cook) to RecipeText.duration(it) },
         ).map { (name, value) -> context.getString(R.string.message_fact, name, value) }
