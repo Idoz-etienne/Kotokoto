@@ -1,11 +1,13 @@
 package app.kotokoto.ui
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -18,18 +20,26 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.kotokoto.KotokotoApp
+import app.kotokoto.R
 import app.kotokoto.trial.DictationSettings
 import app.kotokoto.trial.HomeActions
 import app.kotokoto.trial.trialScreens
+import kotlinx.coroutines.delay
+
+/** Le nombre de recettes que l'import vient d'ajouter, annoncé sur l'accueil pendant [MESSAGE_MS]. */
+private const val IMPORTED = "imported"
+private const val MESSAGE_MS = 5_000L
 
 private object Route {
     const val HOME = "home"
     const val NEW = "new"
     const val EXPORT = "export"
+    const val IMPORT = "import?file={file}"
     const val SETTINGS = "settings"
     const val RECIPE = "recipe/{id}"
     const val EDIT = "edit/{id}"
     fun recipe(id: String) = "recipe/$id"
+    fun import(file: Uri) = "import?file=${Uri.encode(file.toString())}"
     fun edit(id: String) = "edit/$id"
 }
 
@@ -37,13 +47,24 @@ private object Route {
 fun KotokotoNavigation(app: KotokotoApp) {
     val nav = rememberNavController()
     NavHost(nav, startDestination = Route.HOME, Modifier.background(Kotokoto.colors.background)) {
-        composable(Route.HOME) {
+        composable(Route.HOME) { entry ->
+            val imported by entry.savedStateHandle.getStateFlow(IMPORTED, 0).collectAsStateWithLifecycle()
+            LaunchedEffect(imported) {
+                if (imported > 0) {
+                    delay(MESSAGE_MS)
+                    entry.savedStateHandle[IMPORTED] = 0
+                }
+            }
+            // Le choix du fichier revient juste avant que l'écran soit de nouveau actif : `open` le refuserait.
+            val chooseFile = rememberFilePicker { nav.navigate(Route.import(it)) { launchSingleTop = true } }
             val recipes by remember { app.recipes.observeAll() }.collectAsStateWithLifecycle(null)
             HomeScreen(
                 recipes,
                 onOpen = { nav.open(Route.recipe(it)) },
                 onExport = { nav.open(Route.EXPORT) },
+                onImport = chooseFile,
                 onSettings = { nav.open(Route.SETTINGS) },
+                message = if (imported > 0) pluralStringResource(R.plurals.import_done, imported, imported) else null,
             ) {
                 HomeActions(app, Route.SETTINGS, onWrite = { nav.open(Route.NEW) }, onOpen = { nav.open(it) })
             }
@@ -51,6 +72,12 @@ fun KotokotoNavigation(app: KotokotoApp) {
         composable(Route.EXPORT) {
             val recipes by remember { app.recipes.observeAll() }.collectAsStateWithLifecycle(null)
             ExportScreen(recipes?.size, app.export, onBack = { nav.back() })
+        }
+        composable(Route.IMPORT) {
+            Import(app, onBack = { nav.back() }) { count ->
+                nav.getBackStackEntry(Route.HOME).savedStateHandle[IMPORTED] = count
+                nav.popBackStack(Route.HOME, inclusive = false)
+            }
         }
         composable(Route.SETTINGS) {
             val theme by app.settings.theme.collectAsStateWithLifecycle()
@@ -65,6 +92,22 @@ fun KotokotoNavigation(app: KotokotoApp) {
         trialScreens(app, nav, onOpen = { nav.open(it) }, onBack = { nav.back() })
         composable(Route.EDIT) { entry -> Editor(app, nav, entry.arguments?.getString("id").orEmpty()) }
     }
+}
+
+@Composable
+private fun Import(app: KotokotoApp, onBack: () -> Unit, onDone: (Int) -> Unit) {
+    val model = viewModel<ImportViewModel>(
+        factory = viewModelFactory {
+            initializer {
+                ImportViewModel(app.importReader, app.recipes, app.scope, createSavedStateHandle()) { title, number ->
+                    if (number == 1) app.getString(R.string.import_renamed, title) else app.getString(R.string.import_renamed_again, title, number)
+                }
+            }
+        },
+    )
+    val state by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state) { (state as? ImportState.Done)?.let { onDone(it.count) } }
+    ImportScreen(state, onAdd = model::add, onChoose = rememberFilePicker(model::choose), onBack = onBack)
 }
 
 @Composable

@@ -1,5 +1,11 @@
 # Historique
 
+## 0.9.0
+
+- « Importer des recettes », dans le menu : l'app montre d'abord ce que contient le fichier, puis ajoute les recettes nouvelles.
+- Une recette du carnet n'est jamais remplacée. Si celle du fichier est différente, elle s'ajoute à côté, avec « (importée) » dans son titre.
+- « Envoyer cette recette » joint aussi la recette en toutes lettres dans le message.
+
 ## 0.8.0
 
 - « Exporter le carnet », dans le menu : tout le carnet dans un fichier, à enregistrer ou à envoyer.

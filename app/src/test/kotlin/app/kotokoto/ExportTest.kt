@@ -79,10 +79,15 @@ class ExportTest {
         .map { it.jsonObject.getValue("title").jsonPrimitive.content }
 
     /** Le fichier joint à l'envoi, lu comme le ferait l'autre app. */
-    private fun sentFile(): Pair<String, String> {
+    private fun sentFile(): Pair<String, String> = fileOf(sent())
+
+    private fun sent(): Intent {
         val chooser = startedIntent()
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
-        val send = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)!!
+        return IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)!!
+    }
+
+    private fun fileOf(send: Intent): Pair<String, String> {
         assertEquals(RecipeFile.MIME_TYPE, send.type)
         assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         val uri = IntentCompat.getParcelableExtra(send, Intent.EXTRA_STREAM, Uri::class.java)!!
@@ -149,9 +154,47 @@ class ExportTest {
         scrollsTo("Envoyer cette recette")
         compose.activity.capture("recette-envoyer-clair")
         scrollsAndTaps("Envoyer cette recette")
-        val (name, text) = sentFile()
+        val send = sent()
+        val (name, text) = fileOf(send)
         assertEquals("kotokoto-tartiflette.json", name)
         assertEquals(listOf("Tartiflette"), titles(text))
+        assertEquals("Tartiflette", send.getStringExtra(Intent.EXTRA_SUBJECT))
+        val expected = """
+            Tartiflette
+            Recette de Mamie Jeanne
+
+            Personnes : 4
+            Préparation : 30 min
+            Cuisson : 25 min
+
+            Ingrédients
+            - 1 kg de pommes de terre
+            - 200 g de lardons fumés
+            - 2 oignons
+            - 1 reblochon
+            - 10 cl de vin blanc sec
+            - Un peu de poivre
+
+            Étapes
+            1. Cuire les pommes de terre 20 min à l’eau, puis les couper en rondelles.
+            2. Faire dorer les oignons et les lardons 10 min.
+            3. Verser le vin blanc et laisser réduire.
+            4. Tout mettre dans un plat, puis poser le reblochon coupé en deux, croûte vers le haut.
+            5. Enfourner 25 min à 200 °C.
+
+            Note
+            À servir avec une salade verte.
+        """.trimIndent()
+        // Les espaces insécables de l'app restent : un nombre ne se sépare pas de son unité.
+        assertEquals(expected, send.getStringExtra(Intent.EXTRA_TEXT)?.replace('\u00A0', ' '))
+    }
+
+    @Test
+    fun `US-10 le message d une recette au titre seul n a pas de rubrique vide`() = with(person) {
+        has(tartiflette.copy(from = "", servings = null, prepMinutes = null, cookMinutes = null, ingredients = emptyList(), steps = emptyList(), note = ""))
+        taps("Tartiflette")
+        scrollsAndTaps("Envoyer cette recette")
+        assertEquals("Tartiflette", sent().getStringExtra(Intent.EXTRA_TEXT))
     }
 
     @Test

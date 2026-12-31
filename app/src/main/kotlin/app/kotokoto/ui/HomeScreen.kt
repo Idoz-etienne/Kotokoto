@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -55,28 +56,40 @@ fun HomeScreen(
     recipes: List<Recipe>?,
     onOpen: (String) -> Unit,
     onExport: () -> Unit,
+    onImport: () -> Unit,
     onSettings: () -> Unit,
+    message: String? = null,
     actions: @Composable () -> Unit,
 ) {
     // Gardé ici : le menu reste ouvert quand le carnet finit de se lire.
     val menu = remember { mutableStateOf(false) }
     ScreenFrame {
-        when {
-            // Une seule branche : l'en-tête n'est pas recréé, un toucher pendant la lecture n'est pas perdu.
-            recipes.isNullOrEmpty() -> {
-                HomeHeader(menu, onExport, onSettings)
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (recipes != null) EmptyNotebook() }
-            }
-            else -> LazyColumn(
-                Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                item { Box(Modifier.padding(bottom = 8.dp)) { HomeHeader(menu, onExport, onSettings) } }
-                items(recipes, key = { it.id }) { RecipeCard(it) { onOpen(it.id) } }
-            }
+        Box(Modifier.weight(1f)) {
+            Notebook(recipes, onOpen) { HomeHeader(menu, onExport, onImport, onSettings) }
+            if (message != null) MessageBar(message, Modifier.align(Alignment.BottomCenter))
         }
         BottomBar { actions() }
+    }
+}
+
+@Composable
+private fun Notebook(recipes: List<Recipe>?, onOpen: (String) -> Unit, header: @Composable () -> Unit) {
+    // Une seule branche pour le carnet pas encore lu ou vide : l'en-tête n'est pas recréé, un toucher pendant la
+    // lecture n'est pas perdu.
+    if (recipes.isNullOrEmpty()) {
+        Column(Modifier.fillMaxSize()) {
+            header()
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (recipes != null) EmptyNotebook() }
+        }
+    } else {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item { Box(Modifier.padding(bottom = 8.dp)) { header() } }
+            items(recipes, key = { it.id }) { RecipeCard(it) { onOpen(it.id) } }
+        }
     }
 }
 
@@ -108,7 +121,7 @@ private fun RecipeCard(recipe: Recipe, onClick: () -> Unit) {
 }
 
 @Composable
-private fun HomeHeader(menu: MutableState<Boolean>, onExport: () -> Unit, onSettings: () -> Unit) {
+private fun HomeHeader(menu: MutableState<Boolean>, onExport: () -> Unit, onImport: () -> Unit, onSettings: () -> Unit) {
     val colors = Kotokoto.colors
     Row(
         Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
@@ -125,13 +138,13 @@ private fun HomeHeader(menu: MutableState<Boolean>, onExport: () -> Unit, onSett
             )
             Text(stringResource(R.string.app_subtitle), color = colors.textSecondary, fontSize = 14.sp, lineHeight = 20.sp)
         }
-        HomeMenu(menu, onExport, onSettings)
+        HomeMenu(menu, onExport, onImport, onSettings)
     }
 }
 
 /** Une entrée n'apparaît ici que lorsque sa fonction existe. */
 @Composable
-private fun HomeMenu(menu: MutableState<Boolean>, onExport: () -> Unit, onSettings: () -> Unit) {
+private fun HomeMenu(menu: MutableState<Boolean>, onExport: () -> Unit, onImport: () -> Unit, onSettings: () -> Unit) {
     val colors = Kotokoto.colors
     var open by menu
     val description = stringResource(R.string.menu)
@@ -152,6 +165,10 @@ private fun HomeMenu(menu: MutableState<Boolean>, onExport: () -> Unit, onSettin
             MenuEntry(R.drawable.ic_export, stringResource(R.string.export_notebook)) {
                 open = false
                 onExport()
+            }
+            MenuEntry(R.drawable.ic_import, stringResource(R.string.import_recipes)) {
+                open = false
+                onImport()
             }
             HorizontalDivider(Modifier.padding(vertical = 6.dp), color = colors.border)
             MenuEntry(R.drawable.ic_settings, stringResource(R.string.settings)) {

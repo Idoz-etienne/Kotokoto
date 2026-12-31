@@ -34,7 +34,50 @@
     </plurals>
     <string name="backup">Sauvegarde automatique</string>
     <string name="backup_text">Android sauvegarde aussi votre carnet, si la sauvegarde est activée dans les réglages du téléphone. Il revient quand vous réinstallez l’app.</string>
+    <string name="message_fact">%1$s : %2$s</string>
     <string name="send_recipe">Envoyer cette recette</string>
+
+    <!-- Import -->
+    <string name="import_recipes">Importer des recettes</string>
+    <plurals name="import_count">
+        <item quantity="one">%1$d recette dans ce fichier</item>
+        <item quantity="other">%1$d recettes dans ce fichier</item>
+    </plurals>
+    <plurals name="import_new">
+        <item quantity="one">nouvelle, à ajouter</item>
+        <item quantity="other">nouvelles, à ajouter</item>
+    </plurals>
+    <string name="import_known">déjà dans votre carnet</string>
+    <plurals name="import_different">
+        <item quantity="one">différente de la vôtre</item>
+        <item quantity="other">différentes des vôtres</item>
+    </plurals>
+    <plurals name="import_different_title">
+        <item quantity="one">Recette différente</item>
+        <item quantity="other">Recettes différentes</item>
+    </plurals>
+    <string name="import_different_text">La vôtre ne change pas. Celle du fichier s’ajoute à côté, sous le nom « %1$s ».</string>
+    <string name="import_renamed">%1$s (importée)</string>
+    <string name="import_renamed_again">%1$s (importée %2$d)</string>
+    <plurals name="import_add">
+        <item quantity="one">Ajouter %1$d recette</item>
+        <item quantity="other">Ajouter %1$d recettes</item>
+    </plurals>
+    <plurals name="import_done">
+        <item quantity="one">%1$d recette ajoutée à votre carnet</item>
+        <item quantity="other">%1$d recettes ajoutées à votre carnet</item>
+    </plurals>
+    <string name="import_failed">Les recettes n’ont pas pu être ajoutées. Votre carnet n’a pas changé. Vérifiez la place libre sur le téléphone, puis réessayez.</string>
+    <string name="import_nothing">Tout est déjà dans votre carnet. Il n’y a rien à ajouter.</string>
+    <string name="import_empty">Ce fichier ne contient aucune recette.</string>
+    <string name="import_back">Retour au carnet</string>
+    <string name="import_unknown">Fichier non reconnu</string>
+    <string name="import_unreadable">Kotokoto ne peut pas lire ce fichier. Votre carnet n’a pas changé.</string>
+    <string name="import_unreadable_hint">Choisissez un fichier exporté depuis Kotokoto. Son nom commence souvent par « kotokoto » et finit par « .json ».</string>
+    <string name="import_too_recent">Fichier plus récent que l’app</string>
+    <string name="import_too_recent_text">Ce fichier vient d’une version plus récente de Kotokoto. Votre carnet n’a pas changé.</string>
+    <string name="import_too_recent_hint">Mettez l’app à jour, puis choisissez de nouveau ce fichier.</string>
+    <string name="import_other">Choisir un autre fichier</string>
 
     <!-- Commun -->
     <string name="back">Retour</string>

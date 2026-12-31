@@ -6,8 +6,10 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.core.content.FileProvider
+import app.kotokoto.R
 import app.kotokoto.core.Recipe
 import app.kotokoto.core.RecipeFile
+import app.kotokoto.core.RecipeText
 import java.io.File
 import java.io.IOException
 import java.time.Clock
@@ -47,10 +49,30 @@ class RecipeExport(private val context: Context, private val recipes: RecipeRepo
 
     suspend fun sendNotebook(): Intent? = send(notebookFileName(), recipes.observeAll().first())
 
-    suspend fun sendRecipe(recipe: Recipe): Intent? = send(RecipeFile.name(recipe), listOf(recipe))
+    suspend fun sendRecipe(recipe: Recipe): Intent? = send(RecipeFile.name(recipe), listOf(recipe), recipe)
+
+    /** La recette en toutes lettres : elle se lit aussi sans Kotokoto. Une rubrique vide n'y figure pas. */
+    private fun message(recipe: Recipe): String {
+        fun title(id: Int) = context.getString(id)
+        val facts = listOfNotNull(
+            recipe.servings?.let { title(R.string.servings) to "$it" },
+            recipe.prepMinutes?.let { title(R.string.prep) to RecipeText.duration(it) },
+            recipe.cookMinutes?.let { title(R.string.cook) to RecipeText.duration(it) },
+        ).map { (name, value) -> context.getString(R.string.message_fact, name, value) }
+        val from = recipe.from.takeIf { it.isNotEmpty() }?.let { context.getString(R.string.recipe_from, it) }
+        val ingredients = recipe.ingredients.map { "- ${RecipeText.ingredientLine(it)}" }
+        val steps = recipe.steps.mapIndexed { index, step -> "${index + 1}. ${step.text}" }
+        return listOf(
+            listOfNotNull(recipe.title, from),
+            facts,
+            if (ingredients.isEmpty()) ingredients else listOf(title(R.string.ingredients)) + ingredients,
+            if (steps.isEmpty()) steps else listOf(title(R.string.steps)) + steps,
+            if (recipe.note.isEmpty()) emptyList() else listOf(title(R.string.note), recipe.note),
+        ).filter { it.isNotEmpty() }.joinToString("\n\n") { it.joinToString("\n") }
+    }
 
     /** Le choix de l'app qui recevra le fichier, ou `null` si le fichier n'a pas pu être préparé. */
-    private suspend fun send(name: String, content: List<Recipe>): Intent? = withContext(Dispatchers.IO) {
+    private suspend fun send(name: String, content: List<Recipe>, spelled: Recipe? = null): Intent? = withContext(Dispatchers.IO) {
         try {
             // Un dossier par envoi : une app encore en train de lire l'envoi d'avant garde son fichier.
             val root = File(context.cacheDir, FOLDER)
@@ -64,6 +86,7 @@ class RecipeExport(private val context: Context, private val recipes: RecipeRepo
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .putExtra(Intent.EXTRA_TITLE, name)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (spelled != null) send.putExtra(Intent.EXTRA_SUBJECT, spelled.title).putExtra(Intent.EXTRA_TEXT, message(spelled))
             send.clipData = ClipData.newUri(context.contentResolver, name, uri)
             Intent.createChooser(send, null)
         } catch (_: IOException) {

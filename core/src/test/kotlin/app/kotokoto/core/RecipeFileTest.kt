@@ -44,4 +44,42 @@ class RecipeFileTest {
         assertEquals("kotokoto-recette.json", name("煮物"))
         assertEquals("kotokoto-${"a".repeat(40)}.json", name("a".repeat(90)))
     }
+
+    private fun read(text: String) = RecipeFile.read(text)
+    private val v1 get() = javaClass.getResource("/export-v1.json")!!.readText()
+
+    @Test
+    fun `US-11 un fichier au format 1 se relit en entier`() {
+        val recipes = (read(v1) as RecipeFileContent.Recipes).recipes
+        val lines = full.ingredients.map { it.copy(id = "") }
+        val steps = full.steps.map { it.copy(id = "") }
+        assertEquals(full.copy(notebookId = "", ingredients = lines, steps = steps), recipes[0])
+        assertEquals(Recipe("r2", "", "Citronnade", createdAt = 5, updatedAt = 5), recipes[1])
+    }
+
+    @Test
+    fun `US-11 un champ ou une categorie inconnus ne perdent pas la recette`() {
+        val text = v1.replace("\"DESSERT\"", "\"SNACK\"").replace("\"app\"", "\"nouveau\": [1], \"app\"")
+        val recipe = (read("\uFEFF$text") as RecipeFileContent.Recipes).recipes[0]
+        assertEquals("Œufs à la neige" to null, recipe.title to recipe.category)
+    }
+
+    @Test
+    fun `US-11 un fichier etranger ou abime est illisible`() {
+        val bad = listOf(
+            "", "bonjour", "[]", "null", "{}", "{\"recipes\": []}", "\u0000PNG",
+            v1.dropLast(20),
+            v1.replace("\"kotokoto\"", "\"autre\""),
+            v1.replace("\"app\": \"kotokoto\"", "\"app\": {}"),
+            v1.replace("\"format\": 1", "\"format\": \"x\""),
+            v1.replace("\"Citronnade\"", "\" \""),
+            v1.replace("\"servings\": 4", "\"servings\": \"beaucoup\""),
+        )
+        bad.forEach { assertEquals(it.take(60), RecipeFileContent.Unreadable, read(it)) }
+    }
+
+    @Test
+    fun `US-11 un fichier d une version plus recente est reconnu`() {
+        assertEquals(RecipeFileContent.TooRecent, read("""{"app": "kotokoto", "format": 2, "autre": true}"""))
+    }
 }
