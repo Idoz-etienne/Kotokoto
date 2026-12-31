@@ -5,13 +5,13 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US | Ce qui est vérifié | Tests |
 | --- | --- | --- |
 | US-01 | Thème du téléphone, recettes conservées à la fermeture | `HomeScreenTest`, `RecipeRepositoryTest`, `NotebookTest` |
-| US-02 | Titre seul, tous les champs, titre manquant, ordre des lignes, question en quittant, saisie conservée | `NotebookTest`, `RecipeTest`, `AutoSaveTest` |
+| US-02 | Titre seul, tous les champs, titre manquant, ordre des lignes, question en quittant, saisie conservée, clavier fermé en touchant à côté, saisie en cours juste au-dessus du clavier, ligne validée en touchant à côté | `SearchTest`, `KeyboardTest`, `NotebookTest`, `RecipeTest`, `AutoSaveTest` |
 | US-03 | Carnet vide, tri, résumé, lecture, champs vides cachés, textes des ingrédients et des durées | `NotebookTest`, `HomeScreenTest`, `RecipeTest`, `RecipeTextTest` |
-| US-04 | Enregistrement automatique, « Annuler » 5 secondes, retour immédiat, titre effacé | `NotebookTest`, `AutoSaveTest` |
+| US-04 | Enregistrement automatique, texte enregistré en quittant son champ, en rangeant le clavier ou en quittant l'app, « Annuler » 5 secondes, retour immédiat, titre effacé | `NotebookTest`, `KeyboardTest`, `AutoSaveTest` |
 | US-05 | Confirmation, suppression, correction en attente ignorée | `NotebookTest` |
 | US-06 | Pause, reprise, passage en arrière-plan, limite de 10 minutes, clé, une seule demande par dictée, limite du jour, échecs, avis et bilan | `TrialTest`, `TrialStoreTest`, `TrialPartsTest`, `GeminiMessagesTest` |
 | US-06 | L'app publiée ne demande ni micro ni réseau | étape de la CI |
-| US-07 | Titre, ingrédient ou auteur, accents, majuscules et pluriel ignorés, raison affichée, aucun résultat, recherche gardée au retour | `RecipeSearchTest`, `SearchTest` |
+| US-07 | Titre, ingrédient ou auteur, accents, majuscules et pluriel ignorés, raison affichée, aucun résultat, recherche gardée au retour, clavier fermé en touchant à côté | `RecipeSearchTest`, `SearchTest` |
 | US-08 | Catégories du carnet seulement, seules ou avec un mot, catégorie devenue vide | `RecipeSearchTest`, `SearchTest` |
 | US-09 | Écran allumé sur une recette, et seulement là | `SearchTest` |
 | US-10 | Contenu et nom du fichier, enregistrement, échec d'écriture, abandon, envoi du carnet, envoi d'une recette en texte ou en fichier, carnet vide | `RecipeFileTest`, `ExportTest` |
@@ -19,7 +19,7 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US-12 | Android sauvegarde le carnet et les réglages, rien d'autre | `ExportTest` |
 | US-13 | Thème comme le téléphone, clair ou sombre, choix gardé | `SettingsTest` |
 | US-14 | App de test : clé vérifiée, gardée, masquée, changée, supprimée après « Changer », guide pour l'obtenir, dictée grisée sans clé | `KeySettingsTest`, `TrialTest`, `TrialPartsTest`, `GeminiMessagesTest` |
-| US-23 | Liste des unités et noms complets, unité présélectionnée, unités liées, habitudes du carnet, choix à la main conservé, quantité en mots, autre unité, anciennes unités gardées, pluriel | `IngredientFormTest`, `UnitSuggestionsTest`, `RecipeTextTest` |
+| US-23 | Liste des unités et noms complets, unité présélectionnée, unités liées, habitudes du carnet, choix à la main conservé, quantité en mots, autre unité, anciennes unités gardées, pluriel, saisie juste au-dessus du clavier | `KeyboardTest`, `IngredientFormTest`, `UnitSuggestionsTest`, `RecipeTextTest` |
 | US-24 | Ordre des catégories, Apéritif, anciennes recettes, saisies et dictées en Goûter gardées sans catégorie | `NotebookTest`, `RecipeRepositoryTest`, `RecipeDraftTest`, `TrialStoreTest` |
 | US-25 | Réglages en un appui depuis l'accueil, avec l'export et l'import ; une page remplace l'autre sans effet, geste retour d'Android compris | `SettingsTest` |
 

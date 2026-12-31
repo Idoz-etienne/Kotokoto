@@ -2,13 +2,20 @@ package app.kotokoto
 
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import app.kotokoto.NotebookRobot.Companion.others
 import app.kotokoto.NotebookRobot.Companion.tartiflette
 import app.kotokoto.core.Category
@@ -83,6 +90,31 @@ class SearchTest {
         taps("Retour")
         sees("Tartiflette")
         seesNot("Crumble aux pommes")
+    }
+
+    @Test
+    fun `US-07 toucher a cote du champ ou une categorie ferme le clavier`(): Unit = with(person) {
+        has(tartiflette, crumble)
+        val field = compose.onNode(hasContentDescription("Rechercher") and hasSetTextAction())
+        field.performClick()
+        field.assertIsFocused()
+        compose.onNodeWithText("Les recettes de famille").performTouchInput { click() }
+        field.assertIsNotFocused()
+        field.performClick()
+        field.assertIsFocused()
+        togglesCategory("Dessert")
+        field.assertIsNotFocused()
+    }
+
+    @Test
+    fun `US-02 toucher a cote d un champ de la recette ferme le clavier`(): Unit = with(person) {
+        has(tartiflette)
+        taps("Écrire une recette")
+        val field = compose.onNode(hasContentDescription("Titre") and hasSetTextAction())
+        field.performClick()
+        field.assertIsFocused()
+        compose.onNodeWithText("Nouvelle recette").performTouchInput { click() }
+        field.assertIsNotFocused()
     }
 
     @Test

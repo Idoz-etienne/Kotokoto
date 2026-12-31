@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,15 +30,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -65,12 +71,20 @@ val CardShape = RoundedCornerShape(16.dp)
 val FieldShape = RoundedCornerShape(12.dp)
 private val ButtonShape = RoundedCornerShape(14.dp)
 
-/** Le fond commun à tous les écrans, à l'abri des barres du téléphone et du clavier. */
+/** Le fond commun à tous les écrans, à l'abri des barres du téléphone et du clavier. Toucher à côté d'un champ ferme le clavier, puis appelle [onTapAside]. */
 @Composable
-fun ScreenFrame(content: @Composable ColumnScope.() -> Unit) {
+fun ScreenFrame(onTapAside: () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+    val focus = LocalFocusManager.current
+    val tapAside by rememberUpdatedState(onTapAside)
     Column(
         Modifier
             .fillMaxSize()
+            .pointerInput(focus) {
+                detectTapGestures {
+                    focus.clearFocus()
+                    tapAside()
+                }
+            }
             .background(Kotokoto.colors.background)
             .safeDrawingPadding(),
         content = content,
@@ -320,7 +334,10 @@ fun OpenMenu(open: Boolean, onDismiss: () -> Unit, modifier: Modifier = Modifier
     )
 }
 
-/** Un champ avec son libellé au-dessus. [error] s'affiche en rouge dessous, avec une icône. */
+/**
+ * Un champ avec son libellé au-dessus. [error] s'affiche en rouge dessous, avec une icône.
+ * [onEnter] est appelé quand la saisie commence, [onLeave] quand la saisie quitte le champ, même s'il disparaît de la page.
+ */
 @Composable
 fun LabeledField(
     label: String,
@@ -334,6 +351,8 @@ fun LabeledField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    onEnter: () -> Unit = {},
+    onLeave: () -> Unit = {},
 ) {
     val colors = Kotokoto.colors
     val style = TextStyle(color = colors.text, fontSize = 16.sp, lineHeight = 22.sp)
@@ -341,6 +360,11 @@ fun LabeledField(
     // Le curseur reste au bon endroit quand la valeur est filtrée ou vient d'ailleurs.
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val shown = if (field.text == value) field else field.copy(value, TextRange(minOf(field.selection.end, value.length)))
+
+    val enter by rememberUpdatedState(onEnter)
+    val leave by rememberUpdatedState(onLeave)
+    var focused by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose { if (focused) leave() } }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // Le lecteur d'écran lit le libellé avec le champ, pas deux fois.
@@ -352,6 +376,13 @@ fun LabeledField(
                 if (it.text != value) onValueChange(it.text)
             },
             modifier = fieldModifier
+                .onFocusChanged {
+                    val entered = !focused && it.isFocused
+                    val left = focused && !it.isFocused
+                    focused = it.isFocused
+                    if (entered) enter()
+                    if (left) leave()
+                }
                 .fillMaxWidth()
                 .semantics {
                     contentDescription = label

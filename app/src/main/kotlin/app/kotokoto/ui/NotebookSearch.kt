@@ -89,6 +89,7 @@ fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = M
 /** Les catégories du carnet, sur une ligne qui défile jusqu'au bord de l'écran. */
 @Composable
 fun CategoryFilter(categories: List<Category>, selected: Category?, onSelect: (Category?) -> Unit) {
+    val focus = LocalFocusManager.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -97,7 +98,10 @@ fun CategoryFilter(categories: List<Category>, selected: Category?, onSelect: (C
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         categories.forEach { category ->
-            CategoryChoice(category, category == selected) { onSelect(if (it) category else null) }
+            CategoryChoice(category, category == selected) {
+                focus.clearFocus()
+                onSelect(if (it) category else null)
+            }
         }
     }
 }

@@ -3,12 +3,16 @@ package app.kotokoto
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import app.kotokoto.NotebookRobot.Companion.others
 import app.kotokoto.NotebookRobot.Companion.tartiflette
 import app.kotokoto.core.Category
@@ -167,7 +171,7 @@ class NotebookTest {
         taps("Tartiflette")
         taps("Modifier")
         fills("Titre", "Tartiflette de Noël")
-        waits(700)
+        leavesField()
         sees("Modification enregistrée")
         compose.activity.capture("modifier-clair")
         eventually("titre corrigé") { it.single().title == "Tartiflette de Noël" }
@@ -177,12 +181,36 @@ class NotebookTest {
     }
 
     @Test
+    fun `US-04 un texte ne s enregistre qu en quittant son champ`() = with(person) {
+        has(tartiflette)
+        taps("Tartiflette")
+        taps("Modifier")
+        fills("Titre", "Tartiflette de Noël")
+        waits(3_000)
+        seesNot("Modification enregistrée")
+        assertEquals("Tartiflette", recipes().single().title)
+        compose.onNode(hasContentDescription("Titre") and hasSetTextAction()).performImeAction()
+        sees("Modification enregistrée")
+        eventually("titre corrigé") { it.single().title == "Tartiflette de Noël" }
+    }
+
+    @Test
+    fun `US-04 un texte en cours est garde quand l app passe en arriere-plan`() = with(person) {
+        has(tartiflette)
+        taps("Tartiflette")
+        taps("Modifier")
+        fills("Note", "À finir.")
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        eventually("note gardée") { it.single().note == "À finir." }
+    }
+
+    @Test
     fun `US-04 annuler disparait apres 5 secondes`() = with(person) {
         has(tartiflette)
         taps("Tartiflette")
         taps("Modifier")
         fills("Note", "Avec des cornichons.")
-        waits(700)
+        leavesField()
         sees("Annuler")
         waits(4_000)
         sees("Annuler")

@@ -19,8 +19,8 @@ android {
         applicationId = "app.kotokoto"
         minSdk = 26
         targetSdk = 37
-        versionCode = 14
-        versionName = "0.11.0"
+        versionCode = 16
+        versionName = "0.11.2"
     }
 
     signingConfigs {
