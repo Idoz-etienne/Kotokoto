@@ -1,5 +1,9 @@
 # Historique
 
+## 0.11.4
+
+- L'app de test s'appelle « Kotokoto test » sur le téléphone.
+
 ## 0.11.3
 
 - « Suivant », sur le clavier, ajoute un ingrédient après la quantité, et une étape après une étape.
