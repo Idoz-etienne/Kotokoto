@@ -34,6 +34,7 @@
     </plurals>
     <string name="backup">Sauvegarde automatique</string>
     <string name="backup_text">Android sauvegarde aussi votre carnet, si la sauvegarde est activée dans les réglages du téléphone. Il revient quand vous réinstallez l’app.</string>
+    <string name="message_fact">%1$s : %2$s</string>
     <string name="send_recipe">Envoyer cette recette</string>
 
     <!-- Import -->
