@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -276,6 +277,32 @@ fun CategoryTag(category: Category) {
         fontWeight = FontWeight.Medium,
         maxLines = 1,
     )
+}
+
+/** Une catégorie à choisir. Choisie, elle porte aussi une coche : la couleur ne suffit pas. */
+@Composable
+fun CategoryChoice(category: Category, on: Boolean, onChange: (Boolean) -> Unit) {
+    val colors = Kotokoto.colors
+    val content = if (on) Pastel.Ink else colors.text
+    Row(
+        Modifier
+            .clip(FieldShape)
+            .background(if (on) Pastel.of(category) else colors.chip)
+            .border(2.dp, if (on) colors.text else Color.Transparent, FieldShape)
+            .toggleable(on, role = Role.Checkbox, onValueChange = onChange)
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = content)
+        Text(
+            categoryName(category),
+            color = content,
+            fontSize = 14.sp,
+            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+        )
+    }
 }
 
 /** Une liste qui s'ouvre sous ce qu'on vient de toucher. */

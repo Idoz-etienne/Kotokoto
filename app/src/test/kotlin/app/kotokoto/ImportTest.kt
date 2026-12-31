@@ -92,12 +92,12 @@ class ImportTest {
         imports("kotokoto.json", file)
         compose.activity.capture("import-sombre")
         taps("Ajouter 6 recettes")
-        sees("Tartiflette (importée)")
+        findsRecipe("Tartiflette (importée)")
         imports("kotokoto.json", file)
         sees("Tout est déjà dans votre carnet. Il n’y a rien à ajouter.")
         compose.activity.capture("import-rien-sombre")
         taps("Retour au carnet")
-        sees("Tartiflette (importée)")
+        findsRecipe("Tartiflette (importée)")
         assertEquals(7, recipes().size)
     }
 
@@ -127,6 +127,16 @@ class ImportTest {
         sees("nouvelle, à ajouter")
         taps("Ajouter 1 recette")
         sees("Citronnade")
+    }
+
+    @Test
+    fun `US-11 une recherche en cours ne cache pas les recettes ajoutees`() = with(person) {
+        has(tartiflette)
+        fills("Rechercher", "tartiflette")
+        imports("kotokoto.json", exported(others[0]))
+        taps("Ajouter 1 recette")
+        findsRecipe(others[0].title)
+        findsRecipe("Tartiflette")
     }
 
     @Test

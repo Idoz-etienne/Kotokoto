@@ -6,15 +6,19 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import app.kotokoto.core.Category
@@ -74,6 +78,7 @@ class NotebookRobot(private val compose: AppRule) {
     }
 
     fun goesToSettings() {
+        backToTop()
         tapsHeaderIcon("Réglages")
         sees("Thème")
     }
@@ -138,7 +143,29 @@ class NotebookRobot(private val compose: AppRule) {
     /** Le carnet contient déjà ces recettes, et l'écran les montre. */
     fun has(vararg recipes: Recipe) {
         runBlocking { recipes.forEach { app.recipes.save(it) } }
-        recipes.forEach { sees(it.title) }
+        sees("Écrire une recette")
+        recipes.forEach { findsRecipe(it.title) }
+        backToTop()
+    }
+
+    /** Fait défiler le carnet jusqu'à cette recette. */
+    fun findsRecipe(title: String) {
+        compose.waitUntilAtLeastOneExists(hasScrollToNodeAction(), WAIT)
+        compose.waitUntil("« $title » dans le carnet", WAIT) {
+            runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(title)) }.isSuccess
+        }
+    }
+
+    fun opensRecipe(title: String) {
+        findsRecipe(title)
+        taps(title)
+    }
+
+    /** Un carnet vide ne défile pas. */
+    private fun backToTop() {
+        val list = compose.onAllNodes(hasScrollToNodeAction())
+        if (list.fetchSemanticsNodes().isNotEmpty()) list.onFirst().performScrollToIndex(0)
+        compose.waitForIdle()
     }
 
     /** Attend que le carnet enregistré réponde à la condition. */

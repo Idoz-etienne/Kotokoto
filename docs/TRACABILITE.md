@@ -11,6 +11,9 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 | US-05 | Confirmation, suppression, correction en attente ignorée | `NotebookTest` |
 | US-06 | Pause, reprise, passage en arrière-plan, limite de 10 minutes, clé, une seule demande par dictée, limite du jour, échecs, avis et bilan | `TrialTest`, `TrialStoreTest`, `TrialPartsTest`, `GeminiMessagesTest` |
 | US-06 | L'app publiée ne demande ni micro ni réseau | étape de la CI |
+| US-07 | Titre, ingrédient ou auteur, accents, majuscules et pluriel ignorés, raison affichée, aucun résultat, recherche gardée au retour | `RecipeSearchTest`, `SearchTest` |
+| US-08 | Catégories du carnet seulement, seules ou avec un mot, catégorie devenue vide | `RecipeSearchTest`, `SearchTest` |
+| US-09 | Écran allumé sur une recette, et seulement là | `SearchTest` |
 | US-10 | Contenu et nom du fichier, enregistrement, échec d'écriture, abandon, envoi du carnet ou d'une recette, carnet vide | `RecipeFileTest`, `ExportTest` |
 | US-11 | Aperçu, recettes nouvelles, connues et différentes, rien d'écrasé, même fichier importé deux fois, fichier illisible, trop récent ou disparu | `RecipeFileTest`, `RecipeImportTest`, `ImportTest` |
 | US-12 | Android sauvegarde le carnet et les réglages, rien d'autre | `ExportTest` |
@@ -26,6 +29,8 @@ Tous les tests ci-dessous forment la régression : la CI les lance à chaque PR.
 
 - US-01 : installation par-dessus une version précédente, recettes conservées.
 - US-02 : confort du déplacement au doigt et de la saisie avec le clavier Samsung.
+- US-07 : place des résultats quand le clavier Samsung est ouvert.
+- US-09 : écran vraiment allumé au-delà de la mise en veille du téléphone.
 - US-10 : écran Android de choix du dossier, envoi réel par WhatsApp ou par mail.
 - US-11 : écran Android de choix du fichier, fichier reçu par WhatsApp ou gardé dans Google Drive.
 - US-12 : sauvegarde et restauration réelles par le compte Google.
