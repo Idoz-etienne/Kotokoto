@@ -66,18 +66,22 @@ class NotebookRobot(private val compose: AppRule) {
         compose.waitForIdle()
     }
 
-    fun opensMenu() {
-        seesIcon("Menu")
-        compose.onNodeWithContentDescription("Menu").performClick()
+    /** L'en-tête de l'accueil ne défile pas toujours. */
+    fun tapsHeaderIcon(description: String) {
+        seesIcon(description)
+        compose.onNodeWithContentDescription(description).performClick()
         compose.waitForIdle()
+    }
+
+    fun goesToSettings() {
+        tapsHeaderIcon("Réglages")
+        sees("Thème")
     }
 
     /** Depuis un carnet vide, une fois lu. */
     fun opensSettings() {
         sees("Votre carnet vous attend")
-        opensMenu()
-        taps("Réglages")
-        sees("Thème")
+        goesToSettings()
     }
 
     fun fills(field: String, text: String) {
@@ -100,7 +104,7 @@ class NotebookRobot(private val compose: AppRule) {
 
     fun capturesList(name: String) = capturesWindowOf(isSelectable(), name)
 
-    /** Un menu ou une liste s'ouvre dans sa propre fenêtre, absente de la capture de l'écran. */
+    /** Une liste s'ouvre dans sa propre fenêtre, absente de la capture de l'écran. */
     fun capturesWindowOf(content: SemanticsMatcher, name: String) {
         val list = compose.onAllNodes(content).fetchSemanticsNodes().first().root as ViewRootForTest
         captureView(name, list.view.rootView)

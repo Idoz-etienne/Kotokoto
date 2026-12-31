@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +54,8 @@ import app.kotokoto.ui.TextLink
 @Composable
 fun KeySettings(trial: Trial, onTutorial: () -> Unit) {
     val ending by trial.keyEnding.collectAsStateWithLifecycle()
-    var changing by remember { mutableStateOf(false) }
+    // Gardé pendant le tuto : « Coller ma clé » ramène au champ.
+    var changing by rememberSaveable { mutableStateOf(false) }
     var unchecked by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
 
@@ -62,18 +64,16 @@ fun KeySettings(trial: Trial, onTutorial: () -> Unit) {
         val saved = ending
         if (saved == null || changing) {
             Card {
-                KeyForm(trial, onTutorial, onCancel = if (saved != null) ({ changing = false }) else null) { checked ->
+                KeyForm(trial, saved, onTutorial, onCancel = { changing = false }, onDelete = { deleting = true }) { checked ->
                     changing = false
                     unchecked = !checked
                 }
             }
-            Note(stringResource(R.string.key_stays))
+            if (saved == null) Note(stringResource(R.string.key_stays))
         } else {
             Card { KeyLine(stringResource(R.string.key_saved, saved), stringResource(R.string.key_change)) { changing = true } }
             if (unchecked) Note(stringResource(R.string.key_unchecked))
             Note(stringResource(R.string.key_privacy))
-            TutorialLink(onTutorial)
-            DangerButton(stringResource(R.string.key_delete)) { deleting = true }
         }
     }
 
@@ -82,6 +82,7 @@ fun KeySettings(trial: Trial, onTutorial: () -> Unit) {
             SecondaryButton(stringResource(R.string.key_keep), { deleting = false })
             DangerButton(stringResource(R.string.key_delete_confirm)) {
                 deleting = false
+                changing = false
                 unchecked = false
                 trial.deleteKey()
             }
@@ -89,8 +90,16 @@ fun KeySettings(trial: Trial, onTutorial: () -> Unit) {
     }
 }
 
+/** [current] est la fin de la clé à remplacer, `null` s'il n'y en a pas encore. */
 @Composable
-private fun KeyForm(trial: Trial, onTutorial: () -> Unit, onCancel: (() -> Unit)?, onSaved: (checked: Boolean) -> Unit) {
+private fun KeyForm(
+    trial: Trial,
+    current: String?,
+    onTutorial: () -> Unit,
+    onCancel: () -> Unit,
+    onDelete: () -> Unit,
+    onSaved: (checked: Boolean) -> Unit,
+) {
     // Jamais gardée au-delà de l'écran : ni dans l'état de l'app, ni dans les journaux.
     var typed by remember { mutableStateOf("") }
     var problem by remember { mutableStateOf<Int?>(null) }
@@ -111,9 +120,9 @@ private fun KeyForm(trial: Trial, onTutorial: () -> Unit, onCancel: (() -> Unit)
     }
 
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Note(stringResource(R.string.key_why))
+        Note(if (current == null) stringResource(R.string.key_why) else stringResource(R.string.key_replace, current))
         LabeledField(
-            stringResource(R.string.key),
+            stringResource(if (current == null) R.string.key else R.string.key_new),
             typed,
             {
                 typed = it
@@ -126,8 +135,9 @@ private fun KeyForm(trial: Trial, onTutorial: () -> Unit, onCancel: (() -> Unit)
             visualTransformation = PasswordVisualTransformation(),
         )
         PrimaryButton(stringResource(if (checking) R.string.key_checking else R.string.key_save), ::save)
-        if (onCancel != null) SecondaryButton(stringResource(R.string.undo), onCancel)
+        if (current != null) SecondaryButton(stringResource(R.string.undo), onCancel)
         TutorialLink(onTutorial)
+        if (current != null) DangerButton(stringResource(R.string.key_delete), onDelete)
     }
 }
 

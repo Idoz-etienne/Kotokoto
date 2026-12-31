@@ -15,6 +15,8 @@
     <string name="dictation">Dictée</string>
     <string name="key">Clé Gemini</string>
     <string name="key_why">Avec une clé Gemini, gratuite, vous pouvez dicter vos recettes.</string>
+    <string name="key_new">Nouvelle clé Gemini</string>
+    <string name="key_replace">Votre clé actuelle, qui se termine par %1$s, reste active tant que la nouvelle n’est pas enregistrée.</string>
     <string name="key_hint">Collez votre clé ici</string>
     <string name="key_save">Enregistrer la clé</string>
     <string name="key_checking">Vérification…</string>

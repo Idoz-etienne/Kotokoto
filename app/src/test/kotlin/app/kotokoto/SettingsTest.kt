@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,7 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Tests système : le menu de l'accueil et le thème. */
+/** Tests système : la page des réglages, le thème et le passage d'une page à l'autre. */
 @RunWith(RobolectricTestRunner::class)
 class SettingsTest {
 
@@ -35,34 +34,28 @@ class SettingsTest {
     private fun background() = compose.activity.screen().let { it.getPixel(4, it.height / 2) }
 
     @Test
-    fun `US-25 le menu mene a l export, a l import et aux reglages`() = with(person) {
+    fun `US-25 un appui mene aux reglages, avec l export et l import`() = with(person) {
         has(tartiflette, *others)
-        opensMenu()
-        sees("Réglages")
+        compose.activity.capture("accueil-reglages-clair")
+        goesToSettings()
+        sees("Carnet")
         sees("Exporter le carnet")
         sees("Importer des recettes")
-        compose.activity.capture("menu-clair")
-        capturesWindowOf(hasText("Réglages"), "menu-ouvert-clair")
-        taps("Réglages")
-        sees("Thème")
         taps("Retour")
         sees("Tartiflette")
     }
 
     @Test
-    fun `US-25 le menu ouvert pendant la lecture du carnet reste utilisable`() = with(person) {
+    fun `US-25 les reglages s ouvrent aussi pendant la lecture du carnet`() = with(person) {
         var recipes by mutableStateOf<List<Recipe>?>(null)
         var opened = 0
         compose.activity.runOnUiThread {
-            compose.activity.setContent { KotokotoTheme { HomeScreen(recipes, {}, {}, {}, { opened++ }) {} } }
+            compose.activity.setContent { KotokotoTheme { HomeScreen(recipes, {}, { opened++ }) {} } }
         }
-        listOf(emptyList(), listOf(tartiflette)).forEachIndexed { index, read ->
-            recipes = null
-            compose.waitForIdle()
-            opensMenu()
+        listOf(null, emptyList(), listOf(tartiflette)).forEachIndexed { index, read ->
             recipes = read
             compose.waitForIdle()
-            taps("Réglages")
+            tapsHeaderIcon("Réglages")
             assertEquals(index + 1, opened)
         }
     }
@@ -80,11 +73,11 @@ class SettingsTest {
             compose.mainClock.autoAdvance = true
             compose.waitForIdle()
         }
-        opensMenu()
-        quickly("Exporter le carnet", seen = "Retour", gone = "Tartiflette")
-        quickly("Retour", seen = "Tartiflette", gone = "Retour")
         quickly("Tartiflette", seen = "Modifier", gone = "Écrire une recette")
         quickly("Retour", seen = "Écrire une recette", gone = "Modifier")
+        goesToSettings()
+        quickly("Exporter le carnet", seen = "Enregistrer le fichier", gone = "Thème")
+        quickly("Retour", seen = "Thème", gone = "Enregistrer le fichier")
     }
 
     @Test

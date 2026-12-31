@@ -1,6 +1,5 @@
 package app.kotokoto.ui
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,31 +8,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -55,17 +44,13 @@ import app.kotokoto.core.RecipeText
 fun HomeScreen(
     recipes: List<Recipe>?,
     onOpen: (String) -> Unit,
-    onExport: () -> Unit,
-    onImport: () -> Unit,
     onSettings: () -> Unit,
     message: String? = null,
     actions: @Composable () -> Unit,
 ) {
-    // Gardé ici : le menu reste ouvert quand le carnet finit de se lire.
-    val menu = remember { mutableStateOf(false) }
     ScreenFrame {
         Box(Modifier.weight(1f)) {
-            Notebook(recipes, onOpen) { HomeHeader(menu, onExport, onImport, onSettings) }
+            Notebook(recipes, onOpen) { HomeHeader(onSettings) }
             if (message != null) MessageBar(message, Modifier.align(Alignment.BottomCenter))
         }
         BottomBar { actions() }
@@ -121,7 +106,7 @@ private fun RecipeCard(recipe: Recipe, onClick: () -> Unit) {
 }
 
 @Composable
-private fun HomeHeader(menu: MutableState<Boolean>, onExport: () -> Unit, onImport: () -> Unit, onSettings: () -> Unit) {
+private fun HomeHeader(onSettings: () -> Unit) {
     val colors = Kotokoto.colors
     Row(
         Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
@@ -138,61 +123,18 @@ private fun HomeHeader(menu: MutableState<Boolean>, onExport: () -> Unit, onImpo
             )
             Text(stringResource(R.string.app_subtitle), color = colors.textSecondary, fontSize = 14.sp, lineHeight = 20.sp)
         }
-        HomeMenu(menu, onExport, onImport, onSettings)
-    }
-}
-
-/** Une entrée n'apparaît ici que lorsque sa fonction existe. */
-@Composable
-private fun HomeMenu(menu: MutableState<Boolean>, onExport: () -> Unit, onImport: () -> Unit, onSettings: () -> Unit) {
-    val colors = Kotokoto.colors
-    var open by menu
-    val description = stringResource(R.string.menu)
-    Box {
+        val settings = stringResource(R.string.settings)
         Box(
             Modifier
                 .offset(x = 12.dp)
                 .size(48.dp)
                 .clip(FieldShape)
-                .background(if (open) colors.chip else Color.Transparent)
-                .clickable(role = Role.Button) { open = true }
-                .semantics { contentDescription = description },
+                .clickable(role = Role.Button, onClick = onSettings)
+                .semantics { contentDescription = settings },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_menu), null, Modifier.size(24.dp), tint = colors.text)
+            Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(24.dp), tint = colors.text)
         }
-        OpenMenu(open, { open = false }, Modifier.width(244.dp)) {
-            MenuEntry(R.drawable.ic_export, stringResource(R.string.export_notebook)) {
-                open = false
-                onExport()
-            }
-            MenuEntry(R.drawable.ic_import, stringResource(R.string.import_recipes)) {
-                open = false
-                onImport()
-            }
-            HorizontalDivider(Modifier.padding(vertical = 6.dp), color = colors.border)
-            MenuEntry(R.drawable.ic_settings, stringResource(R.string.settings)) {
-                open = false
-                onSettings()
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuEntry(@DrawableRes icon: Int, text: String, onClick: () -> Unit) {
-    val colors = Kotokoto.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painterResource(icon), null, Modifier.size(20.dp), tint = colors.textSecondary)
-        Text(text, color = colors.text, fontSize = 16.sp)
     }
 }
 
